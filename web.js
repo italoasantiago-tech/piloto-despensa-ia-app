@@ -46,15 +46,7 @@ export function limparProduto(p) {
   };
 }
 
-// Importação de compra pelo link do QR Code da nota fiscal (NFC-e): só páginas públicas das Secretarias da Fazenda
-export function urlNotaValida(texto) {
-  let u;
-  try { u = new URL(String(texto)); } catch { return null; }
-  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return null;
-  const h = u.hostname.toLowerCase();
-  if (!h.endsWith(".gov.br") || !/(nfce|nfe|fazenda|sefaz|sefin|svrs|sped)/.test(h)) return null;
-  return u;
-}
+// Importação de compra: a pessoa copia o texto da nota no próprio navegador e cola no app (o site da Fazenda recusa acessos automáticos de servidores, e o app respeita isso)
 export function textoDaNota(html) {
   return String(html ?? "")
     .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
@@ -71,35 +63,6 @@ export function limparNota(obj) {
   const vistos = new Set();
   return { mercado: txtc(obj?.mercado, 60), data: txtc(obj?.data, 20), itens: itens.filter((i) => !vistos.has(i.nome) && vistos.add(i.nome)) };
 }
-function decodificar(buf, tipo) {
-  const m = /charset=([\w-]+)/i.exec(String(tipo || "")) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 2000).toString("latin1"));
-  let cs = (m?.[1] || "utf-8").toLowerCase();
-  try { return new TextDecoder(cs).decode(buf); } catch { return buf.toString("utf8"); }
-}
-export async function baixarPaginaNota(url, aviso = () => {}) {
-  let atual = url; const cookies = new Map();
-  for (let n = 0; n < 6; n++) {
-    const h = {
-      "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
-      Accept: "text/html,application/xhtml+xml", "Accept-Language": "pt-BR,pt;q=0.9"
-    };
-    if (cookies.size) h.Cookie = [...cookies].map(([k, v]) => k + "=" + v).join("; ");
-    const r = await fetch(atual, { redirect: "manual", headers: h, signal: AbortSignal.timeout(12000) });
-    for (const c of r.headers.getSetCookie?.() ?? []) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) cookies.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); }
-    aviso(`passo ${n + 1}: HTTP ${r.status} em ${new URL(atual).hostname}`);
-    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
-      const prox = urlNotaValida(new URL(r.headers.get("location"), atual).href);
-      if (!prox) throw new Error("redirecionamento fora da lista");
-      atual = prox.href; continue;
-    }
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length > 1_500_000) throw new Error("página grande demais");
-    return decodificar(buf, r.headers.get("content-type"));
-  }
-  throw new Error("redirecionamentos demais");
-}
-
 const hash = (s) => createHash("sha256").update(s).digest();
 
 export function montarWeb(app, opcoes = {}) {
@@ -109,8 +72,7 @@ export function montarWeb(app, opcoes = {}) {
     limiteDia = Number(process.env.LIMITE_DIA) || 800,
     agora = () => Date.now(),
     chamador = null,
-    buscador = null,
-    baixador = null
+    buscador = null
   } = opcoes;
 
   const lista = String(codigos || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
@@ -159,8 +121,6 @@ export function montarWeb(app, opcoes = {}) {
     const d = await r.json();
     return d && d.status === 1 ? d.product : null;
   });
-
-  const baixarNota = baixador || ((u, aviso) => baixarPaginaNota(u, (m) => { console.log("Nota página:", m); aviso?.(m); }));
 
   let html = readFileSync(PAGINA);
   const cabecalhos = (res) => {
@@ -227,25 +187,17 @@ export function montarWeb(app, opcoes = {}) {
     if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
     const idx = acharCodigo(req.get("x-codigo"));
     if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
-    const colado = typeof req.body?.texto === "string" ? req.body.texto : null;
-    const url = colado === null ? urlNotaValida(req.body?.url) : null;
-    if (colado === null && !url) return res.status(400).json({ erro: "link", msg: "Esse link não parece ser de uma nota fiscal (NFC-e) de uma Secretaria da Fazenda." });
-    if (colado !== null && (colado.length < 100 || colado.length > 120_000)) return res.status(400).json({ erro: "texto", msg: "O texto colado parece incompleto. Copie a página inteira da nota." });
+    const colado = typeof req.body?.texto === "string" ? req.body.texto : "";
+    if (colado.length < 100 || colado.length > 120_000) return res.status(400).json({ erro: "texto", msg: "O texto colado parece incompleto. Copie a página inteira da nota." });
     if (contar("dia", DIA) >= limiteDia) return res.status(429).json({ erro: "limite", msg: "O limite de uso de hoje foi atingido. Volte amanhã." });
     if (contar("c:" + idx, HORA) >= limiteHora || contar("i:" + ip, HORA) >= limiteHora * 2)
       return res.status(429).json({ erro: "limite", msg: "Você atingiu o limite de uso por hora. Tente de novo mais tarde." });
     registrar("dia"); registrar("c:" + idx); registrar("i:" + ip);
 
     const t0 = agora();
-    let texto; const passos = [];
-    try { texto = textoDaNota(colado !== null ? colado : await baixarNota(url.href, (m) => passos.push(m))); }
-    catch (e) {
-      console.error(`Nota código#${idx + 1}: não abriu a página (${String(e?.message || "").slice(0, 100)})`);
-      return res.status(502).json({ erro: "fonte", msg: "Não consegui abrir a página da nota pelo app. Abra o link no navegador, copie o texto da página e cole abaixo.", detalhe: [...passos, (/^(HTTP \d{3}|redirecionamento|página grande|redirecionamentos demais)/.exec(String(e?.message || ""))?.[0] || (e?.name === "TimeoutError" ? "demorou demais" : "erro de rede"))].join(" | ").replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, "") });
-    }
-    if (texto.length < 150 || /captcha|robot|acesso negado/i.test(texto.slice(0, 600))) {
-      console.error(`Nota código#${idx + 1}: página sem itens (${texto.length} caracteres)`);
-      return res.status(422).json({ erro: "bloqueada", msg: "A página da nota não trouxe a lista de itens (pode exigir captcha). Abra o link no navegador, copie o texto da página e cole abaixo.", detalhe: passos.join(" | ") + " | " + texto.length + " caracteres | início: " + texto.slice(0, 160) });
+    const texto = textoDaNota(colado);
+    if (texto.length < 150 || /request rejected|captcha|acesso negado/i.test(texto.slice(0, 300))) {
+      return res.status(422).json({ erro: "texto", msg: "O texto colado não parece ser a lista da nota. Copie a página inteira da nota e tente de novo." });
     }
     const prompt = `Abaixo está o texto de uma nota fiscal de consumidor (NFC-e) de supermercado. Extraia só os ALIMENTOS e BEBIDAS que servem para cozinhar ou consumir em casa. Ignore limpeza, higiene, utensílios e sacolas.
 Regras: "nome" em português simples e minúsculo, sem marca nem abreviação (ex.: "HF.TOMATE ITALIANO" vira "tomate"; "FRANGO COXA/SOBRECOXA CONG" vira "coxa e sobrecoxa de frango"). "quantidade" com a unidade da compra (ex.: "655 g", "2 un", "1 L"), vazia se não souber. Junte itens repetidos. No máximo 100 itens.
