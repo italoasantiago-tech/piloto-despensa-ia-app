@@ -160,7 +160,7 @@ export function montarWeb(app, opcoes = {}) {
     return d && d.status === 1 ? d.product : null;
   });
 
-  const baixarNota = baixador || ((u) => baixarPaginaNota(u, (m) => console.log("Nota página:", m)));
+  const baixarNota = baixador || ((u, aviso) => baixarPaginaNota(u, (m) => { console.log("Nota página:", m); aviso?.(m); }));
 
   let html = readFileSync(PAGINA);
   const cabecalhos = (res) => {
@@ -237,15 +237,15 @@ export function montarWeb(app, opcoes = {}) {
     registrar("dia"); registrar("c:" + idx); registrar("i:" + ip);
 
     const t0 = agora();
-    let texto;
-    try { texto = textoDaNota(colado !== null ? colado : await baixarNota(url.href)); }
+    let texto; const passos = [];
+    try { texto = textoDaNota(colado !== null ? colado : await baixarNota(url.href, (m) => passos.push(m))); }
     catch (e) {
       console.error(`Nota código#${idx + 1}: não abriu a página (${String(e?.message || "").slice(0, 100)})`);
-      return res.status(502).json({ erro: "fonte", msg: "Não consegui abrir a página da nota pelo app. Abra o link no navegador, copie o texto da página e cole abaixo." });
+      return res.status(502).json({ erro: "fonte", msg: "Não consegui abrir a página da nota pelo app. Abra o link no navegador, copie o texto da página e cole abaixo.", detalhe: [...passos, (/^(HTTP \d{3}|redirecionamento|página grande|redirecionamentos demais)/.exec(String(e?.message || ""))?.[0] || (e?.name === "TimeoutError" ? "demorou demais" : "erro de rede"))].join(" | ").replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, "") });
     }
     if (texto.length < 150 || /captcha|robot|acesso negado/i.test(texto.slice(0, 600))) {
       console.error(`Nota código#${idx + 1}: página sem itens (${texto.length} caracteres)`);
-      return res.status(422).json({ erro: "bloqueada", msg: "A página da nota não trouxe a lista de itens (pode exigir captcha). Abra o link no navegador, copie o texto da página e cole abaixo." });
+      return res.status(422).json({ erro: "bloqueada", msg: "A página da nota não trouxe a lista de itens (pode exigir captcha). Abra o link no navegador, copie o texto da página e cole abaixo.", detalhe: passos.join(" | ") + " | " + texto.length + " caracteres | início: " + texto.slice(0, 160) });
     }
     const prompt = `Abaixo está o texto de uma nota fiscal de consumidor (NFC-e) de supermercado. Extraia só os ALIMENTOS e BEBIDAS que servem para cozinhar ou consumir em casa. Ignore limpeza, higiene, utensílios e sacolas.
 Regras: "nome" em português simples e minúsculo, sem marca nem abreviação (ex.: "HF.TOMATE ITALIANO" vira "tomate"; "FRANGO COXA/SOBRECOXA CONG" vira "coxa e sobrecoxa de frango"). "quantidade" com a unidade da compra (ex.: "655 g", "2 un", "1 L"), vazia se não souber. Junte itens repetidos. No máximo 100 itens.

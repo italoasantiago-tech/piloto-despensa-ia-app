@@ -166,7 +166,7 @@ await teste("nota: exige código, valida o link e devolve só alimentos", async 
 
 await teste("nota: página bloqueada ou fora do ar dá erro claro, sem vazar detalhes", async () => {
   const s = await subir({ baixador: async () => "<html>Digite o captcha " + "x".repeat(300) + "</html>" });
-  const r = await nota(s.base, { url: URL_OK }); assert.equal(r.status, 422); assert.match((await r.json()).msg, /captcha|itens/); s.fechar();
+  const r = await nota(s.base, { url: URL_OK }); const j422 = await r.json(); assert.equal(r.status, 422); assert.match(j422.msg, /captcha|itens/); assert.match(j422.detalhe, /caracteres/); s.fechar();
   const s2 = await subir({ baixador: async () => { throw new Error("ECONNREFUSED 10.0.0.5 segredo"); } });
   const r2 = await nota(s2.base, { url: URL_OK }); const t = await r2.text(); assert.equal(r2.status, 502); assert.ok(!/10\.0|segredo/.test(t)); s2.fechar();
   const s3 = await subir({ baixador: async () => HTML_NOTA, chamador: async () => ({ text: "não é json" }) });
