@@ -265,6 +265,7 @@ input.inv,select.inv{border-color:var(--warn)}
         <button type="button" class="primary" id="btnBuscaProd">Consultar</button>
       </div>
       <video id="video" playsinline muted hidden></video>
+      <button type="button" id="btnLanterna" hidden>Lanterna</button>
       <div class="status" id="stProd" role="status" aria-live="polite"></div>
       <div id="resProd" style="display:flex;flex-direction:column;gap:14px"></div>
       <p class="hint">Dados: Open Food Facts, uma base colaborativa e aberta (licença ODbL). Podem estar incompletos ou desatualizados. As notas Nutri-Score e NOVA são classificações públicas, não recomendação médica nem de nutricionista.</p>
@@ -1175,11 +1176,11 @@ function fechaDlg(d, btn){ if (typeof d.close==="function"){ if (d.open) d.close
 const dlgPr = $("#prodCard");
 const COR_NS = {a:"#038141", b:"#85bb2f", c:"#d9a600", d:"#ee8100", e:"#e63e11"};
 const NOVA_TXT = {1:["#038141","In natura ou minimamente processado"], 2:["#85a21f","Ingrediente culinário"], 3:["#ee8100","Processado"], 4:["#e63e11","Ultraprocessado"]};
-let streamScan = null, timerScan = null;
+let streamScan = null, timerScan = null, lanterna = false;
 function paraScan(){
   clearTimeout(timerScan); timerScan = null;
   if (streamScan){ streamScan.getTracks().forEach(t => t.stop()); streamScan = null; }
-  const v = $("#video"); v.hidden = true; v.srcObject = null;
+  const v = $("#video"); v.hidden = true; v.srcObject = null; $("#btnLanterna").hidden = true; lanterna = false;
 }
 function abreProd(){ abreDlg(dlgPr, $("#abaProduto")); }
 function fechaProd(){ paraScan(); fechaDlg(dlgPr, $("#abaProduto")); }
@@ -1227,18 +1228,37 @@ async function consultaProduto(codigo){
 }
 $("#btnBuscaProd").addEventListener("click", () => consultaProduto($("#codBarras").value));
 $("#codBarras").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); consultaProduto($("#codBarras").value); } });
+/* Melhora a leitura: foco contínuo, um pouco de zoom (evita chegar tão perto que desfoca), lanterna e toque para focar */
+function ajustaCamera(track){
+  if (!track || !track.getCapabilities) return;
+  let cap = {}; try { cap = track.getCapabilities() || {}; } catch(_){ return; }
+  const adv = [];
+  if (Array.isArray(cap.focusMode) && cap.focusMode.includes("continuous")) adv.push({focusMode:"continuous"});
+  if (cap.zoom && typeof cap.zoom.max==="number") adv.push({zoom: Math.min(cap.zoom.max, Math.max(cap.zoom.min||1, 2))});
+  if (adv.length) track.applyConstraints({advanced:adv}).catch(() => {});
+  $("#btnLanterna").hidden = !cap.torch;
+}
+$("#btnLanterna").addEventListener("click", () => {
+  const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
+  lanterna = !lanterna; t.applyConstraints({advanced:[{torch:lanterna}]}).catch(() => { lanterna = false; });
+});
+$("#video").addEventListener("click", () => {
+  const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
+  t.applyConstraints({advanced:[{focusMode:"single-shot"}]}).then(() => t.applyConstraints({advanced:[{focusMode:"continuous"}]})).catch(() => {});
+});
 $("#btnScan").addEventListener("click", async () => {
   const st = $("#stProd"), v = $("#video");
   if (streamScan){ paraScan(); setStatus(st,""); return; }
   try {
     const det = new window.BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
-    streamScan = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}, audio:false});
+    streamScan = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    ajustaCamera(streamScan.getVideoTracks()[0]);
     v.srcObject = streamScan; v.hidden = false; await v.play();
-    setStatus(st,"Aponte a câmera para o código de barras…");
+    setStatus(st,"Aponte para o código de barras, a uns 15 cm, com boa luz. Toque na imagem para focar.");
     const volta = async () => {
       if (!streamScan) return;
       try { const r = await det.detect(v); if (r && r.length){ const c = r[0].rawValue; paraScan(); $("#codBarras").value = c; consultaProduto(c); return; } } catch(_){}
-      timerScan = setTimeout(volta, 250);
+      timerScan = setTimeout(volta, 120);
     };
     volta();
   } catch(e){
@@ -1371,13 +1391,17 @@ function mostrarFavoritos(){
   }
 }
 /* Passo 1: escolher, na biblioteca da nutricionista, receitas que a despensa permite */
+/* Ingrediente que define o prato (proteína ou base): se faltar, a receita não faz sentido e não é sugerida */
+const PRINCIPAL = /\b(carne|bife|patinho|frango|peru|peixe|tilapia|salmao|atum|sardinha|camarao|ovo|presunto|queijo|ricota|cottage|tofu|grao|feijao|lentilha|ervilha|arroz|macarrao|massa|pao|batata|mandioca|aipim|tapioca|aveia|banana|cuscuz|farinha|whey|leite|iogurte|abacate|chocolate|cacau|mandioquinha|inhame|couve|abobora|beterraba)/;
+const ehPrincipal = (item, rec) => PRINCIPAL.test(semAcento(item)) || /\b(tortilha|wrap|torrada|biscoito|bolacha)/.test(semAcento(item))
+  || (!!rec && palavras(item).some(w => !IGNORA.has(w) && w.length>3 && palavras(rec.nome).includes(w))); // o item aparece no nome do prato
 async function escolherVerificadas(despensa){
   const despPal = new Set(palavras(despensa));
   const gosto = k => (state.prefs.curtidas.includes(k) || state.prefs.favoritos.some(f => f.k===k)) ? 1 : 0;
   const elegiveis = biblioteca()
     .filter(r => r.ref.includes(pedido.refeicao) && (pedido.nivel==="Variado" || r.nivel===pedido.nivel) && !rejeitadaAtiva("L"+r.id))
     .map(r => ({r, falta: essenciais(r).filter(i => !combinaItem(i, despPal)), faltaOpc: (r.opc||[]).filter(i => !combinaItem(i, despPal))}))
-    .filter(x => x.falta.length <= 1)
+    .filter(x => x.falta.length===0 || (x.falta.length===1 && !ehPrincipal(x.falta[0], x.r)))
     .sort((a,b) => a.falta.length-b.falta.length || gosto("L"+b.r.id)-gosto("L"+a.r.id) || (!!a.r.autora)-(!!b.r.autora));
   const porId = new Map(elegiveis.map(x => [x.r.id, x]));
   const catalogo = elegiveis.slice(0,30).map(({r}) => ({id:r.id, nome:r.nome, nivel:r.nivel, origem: r.minha ? "minha" : (r.autora ? "e-book" : "nutricionista"), ...(gosto("L"+r.id) ? {curtida:true} : {}), itens:essenciais(r), ...(r.equip && r.equip.length ? {equip:r.equip} : {})}));
@@ -1475,14 +1499,9 @@ function blocoIA(despensa, verif){
   return w;
 }
 
-async function gerarIA(despensa, verif, btn, wrap){
-  const st = $("#stSug"), box = $("#resultado");
-  btn.disabled = true;
-  try {
-    setStatus(st,"Montando e conferindo sugestões extras. Pode levar alguns segundos…",false,true);
+function promptIA(despensa, verif, nivel, foco, jaIA){
     const jaSugeridas = verif.map(v => v.rec.nome).join("; ");
-    const prompt =
-`Você é um assistente de cozinha prática e saudável para brasileiros que treinam e têm pouco tempo.
+    return `Você é um assistente de cozinha prática e saudável para brasileiros que treinam e têm pouco tempo.
 
 PERFIL
 ${perfilTexto()}
@@ -1498,9 +1517,9 @@ Use essas substituições quando a pessoa não tiver o ingrediente original, em 
 
 PEDIDO
 Refeição: ${pedido.refeicao}.
-${pedido.nivel==="Variado"
-  ? "Níveis: entregue exatamente 3 receitas, uma de nível Simples, uma Médio e uma Complexo, nessa ordem."
-  : "Nível: entregue exatamente 3 receitas diferentes entre si, todas de nível "+pedido.nivel+"."}
+Nível: entregue exatamente 1 receita, de nível ${nivel}.
+${foco ? "Sugestão de ingrediente principal (ignore se não combinar com a refeição): "+foco+"." : ""}
+${jaIA.length ? "NÃO repita nem sugira variações próximas destas: "+jaIA.join("; ")+"." : ""}
 ${jaSugeridas ? "Já foram sugeridas estas receitas validadas, NÃO repita nem sugira variações próximas delas: "+jaSugeridas+"." : ""}
 ${prefsIA()}
 
@@ -1522,20 +1541,39 @@ REGRAS DE QUALIDADE (muito importantes)
 - Passos curtos, no imperativo, em português do Brasil natural.
 - Antes de responder, releia cada receita como se fosse cozinhá-la e corrija qualquer incoerência.
 
-Responda SOMENTE com JSON neste formato:
+Responda SOMENTE com JSON neste formato (uma única receita dentro da lista):
 {"receitas":[{"nome":"","nivel":"Simples|Médio|Complexo","tempo_min":0,"porcoes":0,"kcal_por_porcao":0,"proteina_g_por_porcao":0,"carboidrato_g_por_porcao":0,"gordura_g_por_porcao":0,"da_despensa":["..."],"faltando":["..."],"ingredientes":["quantidade + item"],"passos":["..."],"dica":""}]}`;
-    const r = await sample.json(prompt, {modelTier:"complex", cache:false});
-    const lista = (r && Array.isArray(r.receitas)) ? r.receitas : [];
-    if (!lista.length) throw new Error("vazio");
-    wrap.remove();
-    lista.forEach(x => box.append(cardIA(x)));
-    box.append(wrap); btn.textContent = "✨ Mais ideias com a IA"; 
-    setStatus(st,"");
-    $("#filtros").hidden = false;
-  } catch(e){
-    setStatus(st, erroAmigavel(e) + (verif.length ? " As receitas verificadas acima continuam valendo." : ""), true);
-  }
-  finally { btn.disabled = false; }
+}
+
+async function gerarIA(despensa, verif, btn, wrap){
+  const st = $("#stSug"), box = $("#resultado");
+  btn.disabled = true;
+  const niveis = pedido.nivel==="Variado" ? ["Simples","Médio","Complexo"] : [pedido.nivel, pedido.nivel, pedido.nivel];
+  const itens = despensa.split(/[;,\n]/).map(x => x.replace(/\(.*?\)/g,"").trim()).filter(Boolean);
+  for (let i = itens.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [itens[i], itens[j]] = [itens[j], itens[i]]; }
+  const feitas = [], erros = [];
+  let prontas = 0;
+  setStatus(st,"Criando 3 receitas com a IA. Elas vão aparecendo conforme ficam prontas…",false,true);
+  wrap.remove();
+  await Promise.all(niveis.map(async (nivel, i) => {
+    try {
+      const foco = itens.length>1 ? itens[i % itens.length] : "";
+      const r = await sample.json(promptIA(despensa, verif, nivel, foco, feitas.map(x => x.nome)), {modelTier:"complex", cache:false});
+      const x = r && Array.isArray(r.receitas) ? r.receitas[0] : null;
+      if (!x || !x.nome) throw new Error("vazio");
+      if (feitas.some(f => norm(f.nome)===norm(x.nome))) return;
+      feitas.push(x); prontas++;
+      box.append(cardIA(x)); $("#filtros").hidden = false;
+      setStatus(st, prontas<3 ? prontas+" de 3 receitas prontas…" : "", false, prontas<3);
+    } catch(e){ erros.push(e); }
+  }));
+  box.append(wrap);
+  if (!feitas.length){
+    setStatus(st, erroAmigavel(erros[0]) + (verif.length ? " As receitas verificadas acima continuam valendo." : ""), true);
+  } else if (feitas.length<3){
+    setStatus(st, feitas.length+" de 3 receitas ficaram prontas. Toque em \"Mais ideias com a IA\" para tentar de novo.", true);
+  } else setStatus(st,"");
+  btn.disabled = false;
 }
 
 /* ---------- casamento de itens e minhas receitas ---------- */
@@ -1743,7 +1781,7 @@ function criarSampleWeb(){
     const codigo = lerCodigo();
     if (!codigo){ pedirCodigo(); throw {code:"auth"}; }
     let r;
-    try { r = await fetch("/api/ia", {method:"POST", headers:{"content-type":"application/json","x-codigo":codigo}, body:JSON.stringify({prompt, tier:(opts && opts.modelTier) || "default"}), signal: opts && opts.signal}); }
+    try { r = await fetch("/api/ia", {method:"POST", headers:{"content-type":"application/json","x-codigo":codigo}, body:JSON.stringify({prompt, tier:(opts && opts.modelTier) || "default"}), signal: (opts && opts.signal) || AbortSignal.timeout(110000)}); }
     catch(_){ throw {code:"rede"}; }
     if (r.status===401){ guardarCodigo(""); pedirCodigo(); throw {code:"auth"}; }
     if (r.status===429){ const j = await r.json().catch(() => ({})); throw {code:"rate_limited", message:j.msg}; }
