@@ -1,7 +1,7 @@
 // Testes do site (sem internet e sem gastar IA de verdade): node test-web.js
 import assert from "node:assert/strict";
 import express from "express";
-import { montarWeb } from "./web.js";
+import { montarWeb, limparProduto } from "./web.js";
 
 let ok = 0;
 const teste = async (nome, fn) => { try { await fn(); ok++; console.log("ok  -", nome); } catch (e) { console.error("FALHOU -", nome, "\n", e.message); process.exitCode = 1; } };
@@ -10,7 +10,7 @@ function subir(opcoes = {}) {
   const chamadas = [];
   const app = express();
   app.set("trust proxy", 1);
-  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
+  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", ...(opcoes.buscador ? { buscador: opcoes.buscador } : {}), chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
   return new Promise((res) => { const srv = app.listen(0, () => res({ ligado, chamadas, base: "http://127.0.0.1:" + srv.address().port, fechar: () => srv.close() })); });
 }
 const ia = (base, corpo, codigo, extra = {}) => fetch(base + "/api/ia", { method: "POST", headers: { "content-type": "application/json", ...(codigo ? { "x-codigo": codigo } : {}), ...extra }, body: JSON.stringify(corpo) });
@@ -97,6 +97,47 @@ await teste("se o modelo principal falhar, usa o rápido e ainda responde", asyn
   const s = await subir({ chamador: async (p) => { modelos.push(p.model); if (/sonnet/.test(p.model)) throw Object.assign(new Error("modelo indisponível"), { status: 404 }); return { text: '{"receitas":[]}', uso: {} }; } });
   const r = await ia(s.base, { prompt: "a", tier: "complex" }, "ana-1234");
   assert.equal(r.status, 200); assert.equal(modelos.length, 2); assert.match(modelos[1], /haiku/); s.fechar();
+});
+
+const PRODUTO = { code: "7891234567895", product_name: "Iogurte <b>Natural</b>", brands: "Marca X, Outra", quantity: "170 g", nutriscore_grade: "c", nova_group: 4,
+  ingredients_text: "Leite, açúcar, estabilizante", additives_tags: ["en:e330", "en:e407", "en:lixo"], allergens_tags: ["en:milk"],
+  nutriments: { "energy-kcal_100g": 90, proteins_100g: 3.5, carbohydrates_100g: 14, sugars_100g: 12, fat_100g: 2.5, "saturated-fat_100g": 1.6, fiber_100g: 0, sodium_100g: 0.05, evil: "x" } };
+const prod = (base, codigo, cod = "ana-1234") => fetch(base + "/api/produto/" + codigo, { headers: cod ? { "x-codigo": cod } : {} });
+
+await teste("produto: exige código de acesso e valida o código de barras", async () => {
+  let n = 0; const s = await subir({ buscador: async () => { n++; return PRODUTO; } });
+  assert.equal((await prod(s.base, "7891234567895", null)).status, 401);
+  assert.equal((await prod(s.base, "abc")).status, 400);
+  assert.equal((await prod(s.base, "123")).status, 400);
+  assert.equal(n, 0); s.fechar();
+});
+
+await teste("produto: devolve só os campos conhecidos, aditivos em formato E###", async () => {
+  const s = await subir({ buscador: async () => PRODUTO }); const r = await prod(s.base, "7891234567895"); const j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.encontrado, true); assert.equal(j.nutriscore, "c"); assert.equal(j.nova, 4);
+  assert.deepEqual(j.aditivos, ["E330", "E407"]); assert.equal(j.marca, "Marca X"); assert.equal(j.n.sodio_mg, 50); assert.equal(j.n.kcal, 90);
+  assert.ok(!("evil" in j.n)); assert.ok(!("code" in j)); s.fechar();
+});
+
+await teste("produto: não encontrado, cache evita nova consulta e falha da fonte dá 502", async () => {
+  let n = 0; const s = await subir({ buscador: async () => { n++; return null; } });
+  assert.deepEqual(await (await prod(s.base, "7890000000001")).json(), { encontrado: false });
+  await prod(s.base, "7890000000001"); assert.equal(n, 1);
+  s.fechar();
+  const s2 = await subir({ buscador: async () => { throw new Error("segredo-interno"); } }); const r = await prod(s2.base, "7890000000002"); const t = await r.text();
+  assert.equal(r.status, 502); assert.ok(!/segredo/.test(t)); s2.fechar();
+});
+
+await teste("produto: limpeza de dados estranhos", async () => {
+  assert.equal(limparProduto(null), null);
+  const j = limparProduto({ nutriscore_grade: "z", nova_group: 9, nutriments: { sodium_100g: -1, salt_100g: 1, "energy-kcal_100g": "abc" }, additives_tags: "x" });
+  assert.equal(j.nutriscore, null); assert.equal(j.nova, null); assert.equal(j.n.kcal, null); assert.equal(j.n.sodio_mg, 400); assert.deepEqual(j.aditivos, []);
+});
+
+await teste("produto: limite por hora vale para consultas novas", async () => {
+  const s = await subir({ limiteHora: 2, buscador: async () => PRODUTO });
+  assert.equal((await prod(s.base, "7891234567001")).status, 200); assert.equal((await prod(s.base, "7891234567002")).status, 200);
+  assert.equal((await prod(s.base, "7891234567003")).status, 429); s.fechar();
 });
 
 console.log(`\n${ok} testes do site passaram`);

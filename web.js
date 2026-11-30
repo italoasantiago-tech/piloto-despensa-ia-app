@@ -18,6 +18,34 @@ const DIA = 24 * HORA;
 
 const SISTEMA = `Você é o motor de receitas do app Despensa Fit. Atenda pedidos sobre alimentos, despensa, receitas e cozinha, sempre no formato pedido no texto do usuário. Só se o pedido for claramente sobre outro assunto, sem relação com comida, responda apenas {"erro":"fora_do_escopo"}.`;
 
+// Consulta de produtos por código de barras (Open Food Facts, base aberta; licença ODbL: citar a fonte)
+const OFF_URL = "https://world.openfoodfacts.org/api/v2/product/";
+const OFF_CAMPOS = "code,product_name,product_name_pt,brands,quantity,nutriscore_grade,nova_group,ingredients_text,ingredients_text_pt,additives_tags,allergens_tags,nutriments";
+const txtc = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const numc = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
+export function limparProduto(p) {
+  if (!p || typeof p !== "object") return null;
+  const n = p.nutriments && typeof p.nutriments === "object" ? p.nutriments : {};
+  const sodioG = numc(n.sodium_100g) ?? (numc(n.salt_100g) != null ? numc(n.salt_100g) / 2.5 : null);
+  const nutri = String(p.nutriscore_grade ?? "").toLowerCase();
+  const nova = Number(p.nova_group);
+  return {
+    encontrado: true,
+    nome: txtc(p.product_name_pt || p.product_name, 120),
+    marca: txtc(String(p.brands ?? "").split(",")[0], 60),
+    quantidade: txtc(p.quantity, 30),
+    nutriscore: /^[a-e]$/.test(nutri) ? nutri : null,
+    nova: [1, 2, 3, 4].includes(nova) ? nova : null,
+    ingredientes: txtc(p.ingredients_text_pt || p.ingredients_text, 1500),
+    aditivos: (Array.isArray(p.additives_tags) ? p.additives_tags : []).map((a) => String(a).replace(/^[a-z]{2}:/, "").toUpperCase()).filter((a) => /^E\d{3,4}[A-Z]?$/.test(a)).slice(0, 30),
+    alergenicos: (Array.isArray(p.allergens_tags) ? p.allergens_tags : []).map((a) => txtc(String(a).replace(/^[a-z]{2}:/, ""), 30)).filter(Boolean).slice(0, 15),
+    n: {
+      kcal: numc(n["energy-kcal_100g"]), prot: numc(n.proteins_100g), carb: numc(n.carbohydrates_100g), acuc: numc(n.sugars_100g),
+      gord: numc(n.fat_100g), sat: numc(n["saturated-fat_100g"]), fibra: numc(n.fiber_100g), sodio_mg: sodioG == null ? null : Math.round(sodioG * 1000)
+    }
+  };
+}
+
 const hash = (s) => createHash("sha256").update(s).digest();
 
 export function montarWeb(app, opcoes = {}) {
@@ -26,7 +54,8 @@ export function montarWeb(app, opcoes = {}) {
     limiteHora = Number(process.env.LIMITE_HORA) || 60,
     limiteDia = Number(process.env.LIMITE_DIA) || 800,
     agora = () => Date.now(),
-    chamador = null
+    chamador = null,
+    buscador = null
   } = opcoes;
 
   const lista = String(codigos || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
@@ -61,6 +90,19 @@ export function montarWeb(app, opcoes = {}) {
     cliente ??= new Anthropic({ timeout: 90_000, maxRetries: 2 });
     const r = await cliente.messages.create({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: prompt }] });
     return { text: r.content.filter((b) => b.type === "text").map((b) => b.text).join(""), uso: r.usage, parada: r.stop_reason };
+  });
+
+  // consulta de produto: cache por código de barras (dados mudam pouco) e limite para respeitar a fonte
+  const cacheProd = new Map();
+  const buscarProduto = buscador || (async (codigo) => {
+    const r = await fetch(`${OFF_URL}${codigo}.json?fields=${OFF_CAMPOS}`, {
+      headers: { "User-Agent": `DespensaFit/1.0 (${process.env.OFF_CONTATO || "contato nao informado"})`, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    return d && d.status === 1 ? d.product : null;
   });
 
   let html = readFileSync(PAGINA);
@@ -120,6 +162,35 @@ export function montarWeb(app, opcoes = {}) {
     } catch (e) {
       console.error(`IA ${tier} código#${idx + 1} falhou: HTTP ${e?.status || "?"} ${e?.name || ""} ${String(e?.error?.error?.message || e?.message || "").slice(0, 200)}`);
       res.status(502).json({ erro: "ia" });
+    }
+  });
+
+  app.get("/api/produto/:codigo", async (req, res) => {
+    const ip = req.ip;
+    if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
+    const idx = acharCodigo(req.get("x-codigo"));
+    if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
+    const codigo = String(req.params.codigo);
+    if (!/^\d{8,14}$/.test(codigo)) return res.status(400).json({ erro: "codigo_barras", msg: "O código de barras tem de 8 a 14 números." });
+
+    const t = agora();
+    const guardado = cacheProd.get(codigo);
+    if (guardado && t - guardado.t < guardado.ttl) return res.json(guardado.v);
+
+    if (contar("pc:" + idx, HORA) >= limiteHora || contar("pi:" + ip, HORA) >= limiteHora * 2)
+      return res.status(429).json({ erro: "limite", msg: "Você consultou muitos produtos nesta hora. Tente mais tarde." });
+    if (contar("off", 60_000) >= 60) return res.status(429).json({ erro: "limite", msg: "Muitas consultas ao mesmo tempo. Tente de novo em 1 minuto." });
+    registrar("pc:" + idx); registrar("pi:" + ip); registrar("off");
+    try {
+      const bruto = await buscarProduto(codigo);
+      const v = bruto ? limparProduto(bruto) : { encontrado: false };
+      if (cacheProd.size >= 2000) cacheProd.delete(cacheProd.keys().next().value);
+      cacheProd.set(codigo, { t, v, ttl: v.encontrado ? DIA : HORA });
+      console.log(`Produto código#${idx + 1} ${v.encontrado ? "achou" : "não achou"} ${agora() - t}ms`);
+      res.json(v);
+    } catch (e) {
+      console.error(`Produto código#${idx + 1} falhou: ${String(e?.message || "").slice(0, 120)}`);
+      res.status(502).json({ erro: "fonte", msg: "Não consegui consultar a base de produtos agora." });
     }
   });
   return true;
