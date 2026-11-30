@@ -87,7 +87,7 @@ export function montarWeb(app, opcoes = {}) {
 
   let cliente = null;
   const chamarIA = chamador || (async ({ model, system, prompt, maxTokens }) => {
-    cliente ??= new Anthropic({ timeout: 90_000, maxRetries: 2 });
+    cliente ??= new Anthropic({ timeout: 75_000, maxRetries: 1 });
     const r = await cliente.messages.create({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: prompt }] });
     return { text: r.content.filter((b) => b.type === "text").map((b) => b.text).join(""), uso: r.usage, parada: r.stop_reason };
   });
