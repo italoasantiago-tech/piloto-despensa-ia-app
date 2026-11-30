@@ -306,23 +306,22 @@ input.inv,select.inv{border-color:var(--warn)}
     <details id="notaBox" hidden>
       <summary class="lbl" style="cursor:pointer">Importar compra da nota fiscal</summary>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
-        <p class="hint">Escaneie o QR Code da nota (NFC-e) ou cole o link dele. Só os alimentos entram na lista, e a nota não é guardada.</p>
+        <p class="hint">O site da Fazenda não deixa o app abrir a nota sozinho. Então: 1) escaneie o QR Code da nota ou cole o link; 2) abra a nota e copie o texto da página (segure o dedo no texto, "Selecionar tudo", "Copiar"); 3) volte aqui e toque em "Colar e importar". Só os alimentos entram, o CPF é descartado e a nota não é guardada.</p>
         <div class="row linha-add">
           <button type="button" class="icone" id="btnScanNota" hidden aria-label="Escanear o QR Code da nota" title="Escanear o QR Code"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
-          <input type="text" id="linkNota" maxlength="600" placeholder="Cole aqui o link do QR Code" aria-label="Link da nota fiscal" style="flex:1">
-          <button type="button" class="primary" id="btnImportaNota">Importar</button>
+          <input type="text" id="linkNota" maxlength="600" placeholder="Link do QR Code (opcional)" aria-label="Link da nota fiscal" style="flex:1">
         </div>
         <video id="videoNota" playsinline muted hidden style="width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover"></video>
         <button type="button" id="lampNota" hidden>Lanterna</button>
+        <a id="abreNota" class="btn" target="_blank" rel="noopener noreferrer" hidden>Abrir a nota no navegador</a>
+        <button type="button" class="primary" id="btnColaClip">Colar e importar</button>
         <div class="status" id="stNota" role="status" aria-live="polite"></div>
-        <button type="button" class="ghost" id="btnMostraCola">O link não funcionou? Colar o texto da página</button>
-        <div id="colaNota" hidden>
-          <div style="display:flex;flex-direction:column;gap:8px">
-            <p class="hint">Abra o link da nota no navegador do celular, selecione todo o texto da página, copie e cole aqui. O CPF é descartado antes da leitura.</p>
+        <details><summary class="hint" style="cursor:pointer">Não consegui colar automaticamente</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
             <textarea id="textoNota" maxlength="100000" placeholder="Cole aqui o texto da página da nota" aria-label="Texto da página da nota"></textarea>
-            <button type="button" class="primary" id="btnImportaTexto">Importar texto colado</button>
+            <button type="button" id="btnImportaTexto">Importar texto colado</button>
           </div>
-        </div>
+        </details>
         <div id="resNota" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
     </details>
@@ -1319,34 +1318,34 @@ function mostraNota(r){
   }}, "Adicionar marcados à despensa");
   box.append(h("p",{class:"hint"}, [r.mercado, r.data].filter(Boolean).join(" · ") || "Itens da nota"), ul, add);
 }
-async function importaNota(entrada, comoTexto){
+async function importaNota(texto){
   const st = $("#stNota"); $("#resNota").textContent = "";
-  let corpo;
-  if (comoTexto){
-    if (String(entrada||"").trim().length < 100){ setStatus(st,"Cole o texto completo da página da nota.",true); return; }
-    corpo = {texto:String(entrada).slice(0,100000)};
-  } else {
-    const url = linkDaNota(entrada);
-    if (!url){ setStatus(st,"Cole o link que aparece ao ler o QR Code da nota.",true); return; }
-    corpo = {url};
-  }
+  texto = String(texto||"");
+  if (texto.trim().length < 100){ setStatus(st,"Ainda não há texto da nota. Abra a nota, copie o texto da página e volte.",true); return; }
   const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
-  const botoes = [$("#btnImportaNota"), $("#btnImportaTexto")]; botoes.forEach(b => b.disabled = true);
+  const botoes = [$("#btnColaClip"), $("#btnImportaTexto")]; botoes.forEach(b => b.disabled = true);
   setStatus(st,"Lendo a nota e separando os alimentos… pode levar uns segundos.",false,true);
   try {
-    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify(corpo), signal: AbortSignal.timeout(100000)});
+    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify({texto:texto.slice(0,100000)}), signal: AbortSignal.timeout(100000)});
     const j = await r.json().catch(() => ({}));
     if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
-    if (!r.ok){ setStatus(st, (j.msg || "Não consegui ler essa nota agora.") + (j.detalhe ? " [Detalhe técnico: "+String(j.detalhe).slice(0,300)+"]" : ""), true); if (!comoTexto) $("#colaNota").hidden = false; return; }
-    mostraNota(j); setStatus(st,""); $("#colaNota").hidden = true; $("#textoNota").value = "";
+    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); return; }
+    mostraNota(j); setStatus(st,""); $("#textoNota").value = "";
   } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
   finally { botoes.forEach(b => b.disabled = false); }
 }
-$("#btnMostraCola").addEventListener("click", () => { const c = $("#colaNota"); c.hidden = !c.hidden; if (!c.hidden) $("#textoNota").focus(); });
-$("#btnImportaTexto").addEventListener("click", () => importaNota($("#textoNota").value, true));
-$("#btnImportaNota").addEventListener("click", () => importaNota($("#linkNota").value));
-$("#linkNota").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); importaNota($("#linkNota").value); } });
-$("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; importaNota(c); }, "Cole o link do QR Code."));
+function atualizaAbreNota(){
+  const url = linkDaNota($("#linkNota").value), a = $("#abreNota");
+  const ok = /^https:\/\/[^\s]+\.gov\.br\//i.test(url);
+  a.hidden = !ok; if (ok) a.href = url;
+}
+$("#linkNota").addEventListener("input", atualizaAbreNota);
+$("#btnColaClip").addEventListener("click", async () => {
+  try { const t = await navigator.clipboard.readText(); $("#textoNota").value = t; importaNota(t); }
+  catch(_){ setStatus($("#stNota"),"Não consegui ler o que você copiou. Abra \"Não consegui colar automaticamente\" e cole no campo.",true); }
+});
+$("#btnImportaTexto").addEventListener("click", () => importaNota($("#textoNota").value));
+$("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; atualizaAbreNota(); setStatus($("#stNota"), $("#abreNota").hidden ? "Esse QR Code não parece ser de uma nota fiscal." : "QR lido. Toque em \"Abrir a nota no navegador\", copie o texto da página e volte aqui.", $("#abreNota").hidden); }, "Cole o link do QR Code."));
 $("#despCard").addEventListener("close", paraScan);
 
 /* ---------- lista de compras ---------- */
