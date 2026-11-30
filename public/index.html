@@ -303,6 +303,21 @@ input.inv,select.inv{border-color:var(--warn)}
       <button type="button" class="primary" id="btnLer">Adicionar à despensa</button>
     </div>
     <div class="status" id="stLer" role="status" aria-live="polite"></div>
+    <details id="notaBox" hidden>
+      <summary class="lbl" style="cursor:pointer">Importar compra da nota fiscal</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+        <p class="hint">Escaneie o QR Code da nota (NFC-e) ou cole o link dele. Só os alimentos entram na lista, e a nota não é guardada.</p>
+        <div class="row linha-add">
+          <button type="button" class="icone" id="btnScanNota" hidden aria-label="Escanear o QR Code da nota" title="Escanear o QR Code"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
+          <input type="text" id="linkNota" maxlength="600" placeholder="Cole aqui o link do QR Code" aria-label="Link da nota fiscal" style="flex:1">
+          <button type="button" class="primary" id="btnImportaNota">Importar</button>
+        </div>
+        <video id="videoNota" playsinline muted hidden style="width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover"></video>
+        <button type="button" id="lampNota" hidden>Lanterna</button>
+        <div class="status" id="stNota" role="status" aria-live="polite"></div>
+        <div id="resNota" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+    </details>
     <div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <span class="lbl" style="margin:0">Sua despensa <span class="sub" id="contaItens"></span></span>
@@ -1177,10 +1192,13 @@ const dlgPr = $("#prodCard");
 const COR_NS = {a:"#038141", b:"#85bb2f", c:"#d9a600", d:"#ee8100", e:"#e63e11"};
 const NOVA_TXT = {1:["#038141","In natura ou minimamente processado"], 2:["#85a21f","Ingrediente culinário"], 3:["#ee8100","Processado"], 4:["#e63e11","Ultraprocessado"]};
 let streamScan = null, timerScan = null, lanterna = false;
+const CAMS = {prod:{v:"#video", lamp:"#btnLanterna"}, nota:{v:"#videoNota", lamp:"#lampNota"}};
+let camCtx = CAMS.prod;
 function paraScan(){
   clearTimeout(timerScan); timerScan = null;
   if (streamScan){ streamScan.getTracks().forEach(t => t.stop()); streamScan = null; }
-  const v = $("#video"); v.hidden = true; v.srcObject = null; $("#btnLanterna").hidden = true; lanterna = false;
+  for (const c of Object.values(CAMS)){ const v = $(c.v), l = $(c.lamp); if (v){ v.hidden = true; v.srcObject = null; } if (l) l.hidden = true; }
+  lanterna = false;
 }
 function abreProd(){ abreDlg(dlgPr, $("#abaProduto")); }
 function fechaProd(){ paraScan(); fechaDlg(dlgPr, $("#abaProduto")); }
@@ -1236,36 +1254,83 @@ function ajustaCamera(track){
   if (Array.isArray(cap.focusMode) && cap.focusMode.includes("continuous")) adv.push({focusMode:"continuous"});
   if (cap.zoom && typeof cap.zoom.max==="number") adv.push({zoom: Math.min(cap.zoom.max, Math.max(cap.zoom.min||1, 2))});
   if (adv.length) track.applyConstraints({advanced:adv}).catch(() => {});
-  $("#btnLanterna").hidden = !cap.torch;
+  $(camCtx.lamp).hidden = !cap.torch;
 }
-$("#btnLanterna").addEventListener("click", () => {
-  const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
-  lanterna = !lanterna; t.applyConstraints({advanced:[{torch:lanterna}]}).catch(() => { lanterna = false; });
-});
-$("#video").addEventListener("click", () => {
-  const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
-  t.applyConstraints({advanced:[{focusMode:"single-shot"}]}).then(() => t.applyConstraints({advanced:[{focusMode:"continuous"}]})).catch(() => {});
-});
-$("#btnScan").addEventListener("click", async () => {
-  const st = $("#stProd"), v = $("#video");
+for (const c of Object.values(CAMS)){
+  $(c.lamp).addEventListener("click", () => {
+    const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
+    lanterna = !lanterna; t.applyConstraints({advanced:[{torch:lanterna}]}).catch(() => { lanterna = false; });
+  });
+  $(c.v).addEventListener("click", () => {
+    const t = streamScan && streamScan.getVideoTracks()[0]; if (!t) return;
+    t.applyConstraints({advanced:[{focusMode:"single-shot"}]}).then(() => t.applyConstraints({advanced:[{focusMode:"continuous"}]})).catch(() => {});
+  });
+}
+/* Liga a câmera e lê códigos até achar um; formats = tipos aceitos pelo BarcodeDetector */
+async function iniciaCamera(ctx, formats, st, dica, aoLer, falhaTxt){
   if (streamScan){ paraScan(); setStatus(st,""); return; }
+  camCtx = ctx;
+  const v = $(ctx.v);
   try {
-    const det = new window.BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+    const det = new window.BarcodeDetector({formats});
     streamScan = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
     ajustaCamera(streamScan.getVideoTracks()[0]);
     v.srcObject = streamScan; v.hidden = false; await v.play();
-    setStatus(st,"Aponte para o código de barras, a uns 15 cm, com boa luz. Toque na imagem para focar.");
+    setStatus(st, dica);
     const volta = async () => {
       if (!streamScan) return;
-      try { const r = await det.detect(v); if (r && r.length){ const c = r[0].rawValue; paraScan(); $("#codBarras").value = c; consultaProduto(c); return; } } catch(_){}
+      try { const r = await det.detect(v); if (r && r.length){ const c = r[0].rawValue; paraScan(); setStatus(st,""); aoLer(c); return; } } catch(_){}
       timerScan = setTimeout(volta, 120);
     };
     volta();
   } catch(e){
     paraScan();
-    setStatus(st, e && e.name==="NotAllowedError" ? "Câmera não liberada. Digite o número do código." : "Não consegui usar a câmera. Digite o número do código.", true);
+    setStatus(st, e && e.name==="NotAllowedError" ? "Câmera não liberada. "+falhaTxt : "Não consegui usar a câmera. "+falhaTxt, true);
   }
-});
+}
+$("#btnScan").addEventListener("click", () => iniciaCamera(CAMS.prod, ["ean_13","ean_8","upc_a","upc_e"], $("#stProd"),
+  "Aponte para o código de barras, a uns 15 cm, com boa luz. Toque na imagem para focar.",
+  c => { $("#codBarras").value = c; consultaProduto(c); }, "Digite o número do código."));
+
+/* ---------- importar compra pela nota fiscal (só no site) ---------- */
+const linkDaNota = t => { const m = String(t||"").match(/https?:\/\/[^\s"'<>]+/i); return m ? m[0] : ""; };
+function mostraNota(r){
+  const box = $("#resNota"); box.textContent = "";
+  const itens = Array.isArray(r && r.itens) ? r.itens : [];
+  if (!itens.length){ box.append(h("p",{class:"hint"}, "Não encontrei alimentos nessa nota.")); return; }
+  const marcas = [];
+  const ul = h("ul",{class:"lc"}, itens.map(it => {
+    const cb = h("input",{type:"checkbox","aria-label":"Adicionar "+it.nome}); cb.checked = true; marcas.push([cb,it]);
+    return h("li",{}, h("label",{}, cb, h("span",{}, it.nome+(it.quantidade ? " ("+it.quantidade+")" : ""))));
+  }));
+  const add = h("button",{type:"button",class:"primary",onclick:() => {
+    const sel = marcas.filter(([c]) => c.checked).map(([,it]) => ({nome:it.nome, quantidade:it.quantidade}));
+    if (!sel.length){ setStatus($("#stNota"),"Marque ao menos um item.",true); return; }
+    mesclar(sel); box.textContent = "";
+    setStatus($("#stNota"), sel.length+(sel.length===1?" item foi":" itens foram")+" para a despensa.");
+  }}, "Adicionar marcados à despensa");
+  box.append(h("p",{class:"hint"}, [r.mercado, r.data].filter(Boolean).join(" · ") || "Itens da nota"), ul, add);
+}
+async function importaNota(texto){
+  const st = $("#stNota"); $("#resNota").textContent = "";
+  const url = linkDaNota(texto);
+  if (!url){ setStatus(st,"Cole o link que aparece ao ler o QR Code da nota.",true); return; }
+  const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
+  const btn = $("#btnImportaNota"); btn.disabled = true;
+  setStatus(st,"Abrindo a nota e separando os alimentos… pode levar uns segundos.",false,true);
+  try {
+    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify({url}), signal: AbortSignal.timeout(100000)});
+    const j = await r.json().catch(() => ({}));
+    if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
+    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); return; }
+    mostraNota(j); setStatus(st,"");
+  } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
+  finally { btn.disabled = false; }
+}
+$("#btnImportaNota").addEventListener("click", () => importaNota($("#linkNota").value));
+$("#linkNota").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); importaNota($("#linkNota").value); } });
+$("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; importaNota(c); }, "Cole o link do QR Code."));
+$("#despCard").addEventListener("close", paraScan);
 
 /* ---------- lista de compras ---------- */
 function addCompras(nomes){
@@ -1852,8 +1917,8 @@ irParaAba("despensa");
   if (MODO_WEB){
     sample = criarSampleWeb();
     dict = criarDitadoWeb(); if (dict) ligarVoz();
-    $("#abaProduto").hidden = false;
-    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("#btnScan").hidden = false;
+    $("#abaProduto").hidden = false; $("#notaBox").hidden = false;
+    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("#btnScan").hidden = false; $("#btnScanNota").hidden = false; }
     $("#privacidade").hidden = false;
     await carregar(); aplicarCarga();
     if (!lerCodigo()) pedirCodigo();

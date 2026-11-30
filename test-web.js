@@ -1,7 +1,7 @@
 // Testes do site (sem internet e sem gastar IA de verdade): node test-web.js
 import assert from "node:assert/strict";
 import express from "express";
-import { montarWeb, limparProduto } from "./web.js";
+import { montarWeb, limparProduto, urlNotaValida, textoDaNota, limparNota } from "./web.js";
 
 let ok = 0;
 const teste = async (nome, fn) => { try { await fn(); ok++; console.log("ok  -", nome); } catch (e) { console.error("FALHOU -", nome, "\n", e.message); process.exitCode = 1; } };
@@ -10,7 +10,7 @@ function subir(opcoes = {}) {
   const chamadas = [];
   const app = express();
   app.set("trust proxy", 1);
-  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", ...(opcoes.buscador ? { buscador: opcoes.buscador } : {}), chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
+  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", ...(opcoes.buscador ? { buscador: opcoes.buscador } : {}), ...(opcoes.baixador ? { baixador: opcoes.baixador } : {}), chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
   return new Promise((res) => { const srv = app.listen(0, () => res({ ligado, chamadas, base: "http://127.0.0.1:" + srv.address().port, fechar: () => srv.close() })); });
 }
 const ia = (base, corpo, codigo, extra = {}) => fetch(base + "/api/ia", { method: "POST", headers: { "content-type": "application/json", ...(codigo ? { "x-codigo": codigo } : {}), ...extra }, body: JSON.stringify(corpo) });
@@ -138,6 +138,44 @@ await teste("produto: limite por hora vale para consultas novas", async () => {
   const s = await subir({ limiteHora: 2, buscador: async () => PRODUTO });
   assert.equal((await prod(s.base, "7891234567001")).status, 200); assert.equal((await prod(s.base, "7891234567002")).status, 200);
   assert.equal((await prod(s.base, "7891234567003")).status, 429); s.fechar();
+});
+
+const nota = (base, corpo, cod = "ana-1234") => fetch(base + "/api/nota", { method: "POST", headers: { "content-type": "application/json", ...(cod ? { "x-codigo": cod } : {}) }, body: JSON.stringify(corpo) });
+const URL_OK = "https://www.nfce.fazenda.sp.gov.br/qrcode?p=35000000000000000000650010000000011000000019|2|1|1|ABC";
+const HTML_NOTA = "<html><script>x=1</script><body><table><tr><td>HF.TOMATE ITALIANO 0,655KG x 22,90</td></tr><tr><td>DET.LIQ.LIMPOL COCO</td></tr></table> CONSUMIDOR CPF: 123.456.789-09 " + "texto da nota ".repeat(30) + "</body></html>";
+
+await teste("nota: só aceita links https de sites da Fazenda", async () => {
+  assert.ok(urlNotaValida(URL_OK));
+  for (const ruim of ["http://www.nfce.fazenda.sp.gov.br/x", "https://evil.com/nfce.fazenda.gov.br", "https://nfce.fazenda.sp.gov.br.evil.com/x", "https://www.google.com.br/x", "https://user:pw@www.nfce.fazenda.sp.gov.br/x", "https://www.nfce.fazenda.sp.gov.br:8443/x", "https://127.0.0.1/x", "javascript:alert(1)", "", 5])
+    assert.equal(urlNotaValida(ruim), null, String(ruim));
+});
+
+await teste("nota: o texto enviado à IA não leva CPF nem scripts", async () => {
+  const t = textoDaNota(HTML_NOTA); assert.ok(!/123\.456|x=1/.test(t)); assert.match(t, /TOMATE ITALIANO/);
+});
+
+await teste("nota: exige código, valida o link e devolve só alimentos", async () => {
+  let enviado = ""; let baixou = 0;
+  const s = await subir({ baixador: async () => { baixou++; return HTML_NOTA; }, chamador: async (p) => { enviado = p.prompt; return { text: 'Aqui: {"mercado":"Atacadão","data":"30/11/2026","itens":[{"nome":"Tomate","quantidade":"655 g","alimento":true},{"nome":"detergente","alimento":false},{"nome":"tomate","quantidade":"1 un"},{"nome":"<b>cebola</b>","quantidade":"350 g"}]}' }; } });
+  assert.equal((await nota(s.base, { url: URL_OK }, null)).status, 401);
+  assert.equal((await nota(s.base, { url: "https://evil.com/x" })).status, 400); assert.equal(baixou, 0);
+  const r = await nota(s.base, { url: URL_OK }); const j = await r.json();
+  assert.equal(r.status, 200); assert.deepEqual(j.itens.map((i) => i.nome), ["tomate", "<b>cebola</b>"]); assert.equal(j.mercado, "Atacadão");
+  assert.ok(!/123\.456/.test(enviado)); s.fechar();
+});
+
+await teste("nota: página bloqueada ou fora do ar dá erro claro, sem vazar detalhes", async () => {
+  const s = await subir({ baixador: async () => "<html>Digite o captcha " + "x".repeat(300) + "</html>" });
+  const r = await nota(s.base, { url: URL_OK }); assert.equal(r.status, 422); assert.match((await r.json()).msg, /captcha|itens/); s.fechar();
+  const s2 = await subir({ baixador: async () => { throw new Error("ECONNREFUSED 10.0.0.5 segredo"); } });
+  const r2 = await nota(s2.base, { url: URL_OK }); const t = await r2.text(); assert.equal(r2.status, 502); assert.ok(!/10\.0|segredo/.test(t)); s2.fechar();
+  const s3 = await subir({ baixador: async () => HTML_NOTA, chamador: async () => ({ text: "não é json" }) });
+  assert.equal((await nota(s3.base, { url: URL_OK })).status, 502); s3.fechar();
+});
+
+await teste("nota: limparNota aguenta lixo", async () => {
+  assert.deepEqual(limparNota(null), { mercado: "", data: "", itens: [] });
+  assert.equal(limparNota({ itens: [5, null, { nome: 7 }, { nome: "ovo" }] }).itens.length, 1);
 });
 
 console.log(`\n${ok} testes do site passaram`);
