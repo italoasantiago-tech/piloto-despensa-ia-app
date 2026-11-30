@@ -71,19 +71,31 @@ export function limparNota(obj) {
   const vistos = new Set();
   return { mercado: txtc(obj?.mercado, 60), data: txtc(obj?.data, 20), itens: itens.filter((i) => !vistos.has(i.nome) && vistos.add(i.nome)) };
 }
-async function baixarPaginaNota(url) {
-  let atual = url;
-  for (let n = 0; n < 4; n++) {
-    const r = await fetch(atual, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; DespensaFit/1.0)", Accept: "text/html" }, signal: AbortSignal.timeout(10000) });
+function decodificar(buf, tipo) {
+  const m = /charset=([\w-]+)/i.exec(String(tipo || "")) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 2000).toString("latin1"));
+  let cs = (m?.[1] || "utf-8").toLowerCase();
+  try { return new TextDecoder(cs).decode(buf); } catch { return buf.toString("utf8"); }
+}
+export async function baixarPaginaNota(url, aviso = () => {}) {
+  let atual = url; const cookies = new Map();
+  for (let n = 0; n < 6; n++) {
+    const h = {
+      "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
+      Accept: "text/html,application/xhtml+xml", "Accept-Language": "pt-BR,pt;q=0.9"
+    };
+    if (cookies.size) h.Cookie = [...cookies].map(([k, v]) => k + "=" + v).join("; ");
+    const r = await fetch(atual, { redirect: "manual", headers: h, signal: AbortSignal.timeout(12000) });
+    for (const c of r.headers.getSetCookie?.() ?? []) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) cookies.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); }
+    aviso(`passo ${n + 1}: HTTP ${r.status} em ${new URL(atual).hostname}`);
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
       const prox = urlNotaValida(new URL(r.headers.get("location"), atual).href);
       if (!prox) throw new Error("redirecionamento fora da lista");
-      atual = prox; continue;
+      atual = prox.href; continue;
     }
     if (!r.ok) throw new Error("HTTP " + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 1_500_000) throw new Error("página grande demais");
-    return buf.toString("utf8");
+    return decodificar(buf, r.headers.get("content-type"));
   }
   throw new Error("redirecionamentos demais");
 }
@@ -148,7 +160,7 @@ export function montarWeb(app, opcoes = {}) {
     return d && d.status === 1 ? d.product : null;
   });
 
-  const baixarNota = baixador || baixarPaginaNota;
+  const baixarNota = baixador || ((u) => baixarPaginaNota(u, (m) => console.log("Nota página:", m)));
 
   let html = readFileSync(PAGINA);
   const cabecalhos = (res) => {
@@ -166,7 +178,7 @@ export function montarWeb(app, opcoes = {}) {
   app.get("/saude", (_req, res) => res.type("text/plain").send("ok"));
   app.get("/robots.txt", (_req, res) => res.type("text/plain").send("User-agent: *\nDisallow: /\n"));
 
-  const json = express.json({ limit: "64kb" });
+  const json = express.json({ limit: "200kb" });
   const MAX_FALHAS = 20; // tentativas de código errado por hora, por endereço
 
   app.post("/api/entrar", json, (req, res) => {
@@ -215,8 +227,10 @@ export function montarWeb(app, opcoes = {}) {
     if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
     const idx = acharCodigo(req.get("x-codigo"));
     if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
-    const url = urlNotaValida(req.body?.url);
-    if (!url) return res.status(400).json({ erro: "link", msg: "Esse link não parece ser de uma nota fiscal (NFC-e) de uma Secretaria da Fazenda." });
+    const colado = typeof req.body?.texto === "string" ? req.body.texto : null;
+    const url = colado === null ? urlNotaValida(req.body?.url) : null;
+    if (colado === null && !url) return res.status(400).json({ erro: "link", msg: "Esse link não parece ser de uma nota fiscal (NFC-e) de uma Secretaria da Fazenda." });
+    if (colado !== null && (colado.length < 100 || colado.length > 120_000)) return res.status(400).json({ erro: "texto", msg: "O texto colado parece incompleto. Copie a página inteira da nota." });
     if (contar("dia", DIA) >= limiteDia) return res.status(429).json({ erro: "limite", msg: "O limite de uso de hoje foi atingido. Volte amanhã." });
     if (contar("c:" + idx, HORA) >= limiteHora || contar("i:" + ip, HORA) >= limiteHora * 2)
       return res.status(429).json({ erro: "limite", msg: "Você atingiu o limite de uso por hora. Tente de novo mais tarde." });
@@ -224,14 +238,14 @@ export function montarWeb(app, opcoes = {}) {
 
     const t0 = agora();
     let texto;
-    try { texto = textoDaNota(await baixarNota(url.href)); }
+    try { texto = textoDaNota(colado !== null ? colado : await baixarNota(url.href)); }
     catch (e) {
       console.error(`Nota código#${idx + 1}: não abriu a página (${String(e?.message || "").slice(0, 100)})`);
-      return res.status(502).json({ erro: "fonte", msg: "Não consegui abrir a página da nota. O site da Fazenda pode ter bloqueado o acesso do app." });
+      return res.status(502).json({ erro: "fonte", msg: "Não consegui abrir a página da nota pelo app. Abra o link no navegador, copie o texto da página e cole abaixo." });
     }
     if (texto.length < 150 || /captcha|robot|acesso negado/i.test(texto.slice(0, 600))) {
       console.error(`Nota código#${idx + 1}: página sem itens (${texto.length} caracteres)`);
-      return res.status(422).json({ erro: "bloqueada", msg: "A página da nota não trouxe a lista de itens (pode exigir captcha). Tente outro dia ou digite os itens." });
+      return res.status(422).json({ erro: "bloqueada", msg: "A página da nota não trouxe a lista de itens (pode exigir captcha). Abra o link no navegador, copie o texto da página e cole abaixo." });
     }
     const prompt = `Abaixo está o texto de uma nota fiscal de consumidor (NFC-e) de supermercado. Extraia só os ALIMENTOS e BEBIDAS que servem para cozinhar ou consumir em casa. Ignore limpeza, higiene, utensílios e sacolas.
 Regras: "nome" em português simples e minúsculo, sem marca nem abreviação (ex.: "HF.TOMATE ITALIANO" vira "tomate"; "FRANGO COXA/SOBRECOXA CONG" vira "coxa e sobrecoxa de frango"). "quantidade" com a unidade da compra (ex.: "655 g", "2 un", "1 L"), vazia se não souber. Junte itens repetidos. No máximo 100 itens.

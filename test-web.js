@@ -1,7 +1,7 @@
 // Testes do site (sem internet e sem gastar IA de verdade): node test-web.js
 import assert from "node:assert/strict";
 import express from "express";
-import { montarWeb, limparProduto, urlNotaValida, textoDaNota, limparNota } from "./web.js";
+import { montarWeb, limparProduto, urlNotaValida, textoDaNota, limparNota, baixarPaginaNota } from "./web.js";
 
 let ok = 0;
 const teste = async (nome, fn) => { try { await fn(); ok++; console.log("ok  -", nome); } catch (e) { console.error("FALHOU -", nome, "\n", e.message); process.exitCode = 1; } };
@@ -171,6 +171,34 @@ await teste("nota: página bloqueada ou fora do ar dá erro claro, sem vazar det
   const r2 = await nota(s2.base, { url: URL_OK }); const t = await r2.text(); assert.equal(r2.status, 502); assert.ok(!/10\.0|segredo/.test(t)); s2.fechar();
   const s3 = await subir({ baixador: async () => HTML_NOTA, chamador: async () => ({ text: "não é json" }) });
   assert.equal((await nota(s3.base, { url: URL_OK })).status, 502); s3.fechar();
+});
+
+await teste("nota: texto colado pelo usuário funciona sem abrir a página e sem CPF", async () => {
+  let baixou = 0, enviado = "";
+  const s = await subir({ baixador: async () => { baixou++; return ""; }, chamador: async (p) => { enviado = p.prompt; return { text: '{"mercado":"X","data":"","itens":[{"nome":"tomate","quantidade":"655 g"}]}' }; } });
+  const texto = "ITEM HF.TOMATE ITALIANO 0,655KG CPF 123.456.789-09 " + "x".repeat(200);
+  const r = await nota(s.base, { texto }); const j = await r.json();
+  assert.equal(r.status, 200); assert.equal(baixou, 0); assert.equal(j.itens[0].nome, "tomate"); assert.ok(!/123\.456/.test(enviado));
+  assert.equal((await nota(s.base, { texto: "curto" })).status, 400);
+  assert.equal((await nota(s.base, { texto: "a".repeat(120_001) })).status, 400);
+  s.fechar();
+});
+
+await teste("nota: baixar a página segue redirecionamentos levando os cookies e lê acentos", async () => {
+  const orig = globalThis.fetch; const vistos = [];
+  const resp = (status, corpo, cab = {}, cookies = []) => ({ status, ok: status < 400, headers: { get: (k) => cab[k.toLowerCase()] ?? null, getSetCookie: () => cookies }, arrayBuffer: async () => corpo });
+  globalThis.fetch = async (u, o) => {
+    vistos.push([u, o.headers.Cookie]);
+    if (vistos.length === 1) return resp(302, Buffer.alloc(0), { location: "/NFCeConsultaPublica/Consulta.aspx" }, ["ASP.NET_SessionId=abc123; path=/; HttpOnly"]);
+    return resp(200, Buffer.from("Maçã e feijão", "latin1"), { "content-type": "text/html; charset=iso-8859-1" });
+  };
+  try {
+    const t = await baixarPaginaNota("https://www.nfce.fazenda.sp.gov.br/qrcode?p=1");
+    assert.equal(t, "Maçã e feijão"); assert.equal(vistos[1][0], "https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Consulta.aspx"); assert.equal(vistos[1][1], "ASP.NET_SessionId=abc123");
+    vistos.length = 0;
+    globalThis.fetch = async () => resp(302, Buffer.alloc(0), { location: "https://evil.com/x" });
+    await assert.rejects(() => baixarPaginaNota("https://www.nfce.fazenda.sp.gov.br/qrcode?p=1"), /fora da lista/);
+  } finally { globalThis.fetch = orig; }
 });
 
 await teste("nota: limparNota aguenta lixo", async () => {
