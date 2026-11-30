@@ -64,7 +64,10 @@ header.topo>div:first-child{min-width:0}
   .aba[aria-selected=true]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
   .aba .n{position:absolute;top:2px;left:calc(50% + 6px);font-size:10px;line-height:16px;min-width:16px;height:16px;padding:0 4px;background:var(--accent);color:var(--accent-ink);text-align:center}
   .aba .n:empty,.aba .n[data-zero]{display:none}
-  .btn-perfil{min-height:42px}
+  .btn-perfil{min-height:40px;min-width:40px;padding:0 8px}
+  .topbtns{gap:5px}
+  .topo{gap:8px}
+  h1{font-size:21px}
   .sub{font-size:14px}
 }
 .app{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
@@ -78,9 +81,9 @@ body[data-aba=sugestoes] section#paneSug,body[data-aba=favoritos] section#paneFa
 .linha-add{flex-wrap:nowrap}
 .icone{flex:none;width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .linha-add .primary{flex:1;min-width:0}
-dialog#perfilCard,dialog#recCard,dialog#acessoCard,dialog#despCard{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;width:min(640px,94vw);max-height:90vh;overflow:auto;margin:auto}
+dialog#perfilCard,dialog#recCard,dialog#acessoCard,dialog#despCard,dialog#comprasCard,dialog#prodCard{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;width:min(640px,94vw);max-height:90vh;overflow:auto;margin:auto}
 dialog:focus,dialog:focus-visible{outline:none}
-dialog#perfilCard::backdrop,dialog#recCard::backdrop,dialog#acessoCard::backdrop,dialog#despCard::backdrop{background:rgba(8,14,20,.6)}
+dialog#perfilCard::backdrop,dialog#recCard::backdrop,dialog#acessoCard::backdrop,dialog#despCard::backdrop,dialog#comprasCard::backdrop,dialog#prodCard::backdrop{background:rgba(8,14,20,.6)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg .chip{border-radius:9px;padding:5px 11px;font-size:14px}
 .seg .chip label{font-size:14px}
@@ -120,9 +123,9 @@ p{margin:0}
 .sub{color:var(--muted)}
 header{display:flex;flex-direction:column;gap:6px;padding-top:4px}
 section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
-#perfilCard .cab,#recCard .cab,#acessoCard .cab,#despCard .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
-#perfilCard .cab .t,#recCard .cab .t,#acessoCard .cab .t,#despCard .cab .t{font-family:var(--font-display);font-weight:700;font-size:18px;display:block}
-#perfilCard .cab .s,#recCard .cab .s,#acessoCard .cab .s,#despCard .cab .s{color:var(--muted);font-size:14px}
+#perfilCard .cab,#recCard .cab,#acessoCard .cab,#despCard .cab,#comprasCard .cab,#prodCard .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
+#perfilCard .cab .t,#recCard .cab .t,#acessoCard .cab .t,#despCard .cab .t,#comprasCard .cab .t,#prodCard .cab .t{font-family:var(--font-display);font-weight:700;font-size:18px;display:block}
+#perfilCard .cab .s,#recCard .cab .s,#acessoCard .cab .s,#despCard .cab .s,#comprasCard .cab .s,#prodCard .cab .s{color:var(--muted);font-size:14px}
 label,.lbl{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
 input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:92px;resize:vertical}
@@ -146,6 +149,25 @@ button.rec{background:var(--warn);color:#fff;border-color:var(--warn)}
 .item small{color:var(--muted)}
 .item button{border:none;background:transparent;min-height:32px;min-width:32px;padding:0;color:var(--muted);font-size:18px;line-height:1}
 .hint{font-size:14px;color:var(--muted)}
+.lc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lc li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.lc label{flex:1;display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}
+.lc input[type=checkbox]{width:20px;height:20px;flex:none}
+.lc li.ok label span{text-decoration:line-through;color:var(--muted)}
+.lc button{min-height:32px;padding:0 10px}
+.cabcont{display:flex;gap:8px;flex-wrap:wrap}
+.aba[hidden]{display:none}
+.ns{display:inline-flex;gap:3px;align-items:center}
+.ns b{display:inline-flex;align-items:center;justify-content:center;width:26px;height:30px;border-radius:6px;font-size:15px;color:#fff;opacity:.35}
+.ns b.on{opacity:1;width:34px;height:38px;font-size:20px;box-shadow:0 0 0 2px var(--ink)}
+.prod-cab{display:flex;flex-direction:column;gap:4px}
+.prod-badges{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.nova{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.nova b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:16px}
+table.tn{width:100%;border-collapse:collapse;font-size:15px}
+table.tn td{padding:6px 4px;border-bottom:1px solid var(--line)}
+table.tn td:last-child{text-align:right;font-weight:600}
+#video{width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover}
 .maisia{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0 4px;text-align:center}
 .status{font-size:14px}
 .status:empty{display:none}
@@ -201,6 +223,7 @@ input.inv,select.inv{border-color:var(--warn)}
       <p class="sub">Diga o que tem em casa. Receba refeições práticas, brasileiras e a favor do seu objetivo.</p>
     </div>
     <div class="topbtns">
+    <button type="button" class="btn-perfil" id="btnCompras" aria-expanded="false" aria-label="Lista de compras" title="Lista de compras"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 7H6"/></svg><span class="t">Compras</span><span class="n" id="contCompras" hidden></span></button>
     <button type="button" class="btn-perfil" id="btnDesp" aria-expanded="false" aria-label="Despensa" title="Despensa"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2 11H5zM8 9l3-5M16 9l-3-5"/></svg><span class="t">Despensa</span><span class="n" id="contDesp" hidden></span></button>
     <button type="button" class="btn-perfil" id="btnAddRec" aria-expanded="false" aria-label="Adicionar receita" title="Adicionar receita"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="t">Receita</span></button>
     <button type="button" class="btn-perfil" id="btnPerfil" aria-expanded="false" aria-controls="perfilCard" aria-label="Meu perfil" title="Meu perfil"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="t">Meu perfil</span></button>
@@ -233,6 +256,40 @@ input.inv,select.inv{border-color:var(--warn)}
   
   </dialog>
 
+  <dialog id="prodCard" tabindex="-1" aria-label="Consultar produto">
+    <div class="cab"><div><span class="t">Consultar produto</span><span class="s">Pelo código de barras</span></div><button type="button" id="btnFechaProd">Fechar</button></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="row linha-add">
+        <button type="button" class="icone" id="btnScan" hidden aria-label="Escanear com a câmera" title="Escanear com a câmera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
+        <input type="text" id="codBarras" inputmode="numeric" maxlength="14" placeholder="Número do código de barras" aria-label="Número do código de barras" style="flex:1">
+        <button type="button" class="primary" id="btnBuscaProd">Consultar</button>
+      </div>
+      <video id="video" playsinline muted hidden></video>
+      <div class="status" id="stProd" role="status" aria-live="polite"></div>
+      <div id="resProd" style="display:flex;flex-direction:column;gap:14px"></div>
+      <p class="hint">Dados: Open Food Facts, uma base colaborativa e aberta (licença ODbL). Podem estar incompletos ou desatualizados. As notas Nutri-Score e NOVA são classificações públicas, não recomendação médica nem de nutricionista.</p>
+    </div>
+  </dialog>
+  <dialog id="comprasCard" tabindex="-1" aria-label="Lista de compras">
+    <div class="cab"><div><span class="t">Lista de compras</span><span class="s">Para levar ao mercado</span></div><button type="button" id="btnFechaCompras">Fechar</button></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="row linha-add">
+        <input type="text" id="novoCompra" maxlength="60" placeholder="Adicionar item (ex.: frango)" aria-label="Novo item da lista" style="flex:1">
+        <button type="button" class="primary" id="btnAddCompra">Adicionar</button>
+      </div>
+      <div class="cabcont">
+        <button type="button" id="btnComprasFav">Dos favoritos</button>
+        <button type="button" id="btnComprasCopia">Copiar / enviar</button>
+      </div>
+      <div class="status" id="stCompras" role="status" aria-live="polite"></div>
+      <ul class="lc" id="listaCompras"></ul>
+      <p class="hint" id="comprasVazia">A lista está vazia. Toque em "+ Lista" numa receita, ou use "Dos favoritos".</p>
+      <div class="cabcont">
+        <button type="button" id="btnComprei">Comprei os marcados (vão para a despensa)</button>
+        <button type="button" class="ghost" id="btnLimpaCompras">Limpar lista</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="despCard" tabindex="-1" autofocus aria-label="Despensa">
     <div class="cab"><div><span class="t">Despensa</span><span class="s">O que você tem em casa</span></div><button type="button" id="btnFechaDesp">Fechar</button></div>
     <div style="display:flex;flex-direction:column;gap:14px">
@@ -285,6 +342,7 @@ input.inv,select.inv{border-color:var(--warn)}
     <button type="button" class="aba" role="tab" data-aba="sugestoes" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg><span>Sugestões</span></button>
     <button type="button" class="aba" role="tab" data-aba="receitas" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V21h16"/></svg><span>Receitas</span></button>
     <button type="button" class="aba" role="tab" data-aba="favoritos" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoritos</span> <span class="n" id="contFav">0</span></button>
+    <button type="button" class="aba" id="abaProduto" role="tab" data-aba="produto" aria-selected="false" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M21 6v12"/></svg><span>Produtos</span></button>
   </nav>
 
   <div class="app">
@@ -350,12 +408,13 @@ const NIVEIS = [
 const defaults = () => ({
   perfil:{sexo:"",idade:"",altura:"",peso:"",objetivos:[],restr:"",nao:"",kcal:"",prot:"",equip:["Fogão"]},
   despensa:[],
+  compras:[],
   prefs:{curtidas:[], rejeitadas:{}, favoritos:[]},
   minhas:[],
   pedido:{refeicao:"Almoço",nivel:"Variado"},
   v:3
 });
-const LIM = {fav:300, minhas:200, despensa:200, curtidas:500, tolKcal:0.35};
+const LIM = {compras:200, fav:300, minhas:200, despensa:200, curtidas:500, tolKcal:0.35};
 const FAIXAS = {idade:[14,99], altura:[120,230], peso:[30,300], kcal:[800,6000], prot:[20,400]};
 let state = defaults();
 let pedido = state.pedido;
@@ -701,6 +760,8 @@ function sanear(salvo){
   if (Array.isArray(sp.equip)) p.equip = EQUIP.filter(e => sp.equip.includes(e));
   d.despensa = lista(salvo.despensa, LIM.despensa).filter(x => x && typeof x==="object" && typeof x.nome==="string" && x.nome.trim())
     .map(x => ({nome:txt(x.nome.trim(),60), qtd:txt(x.qtd,30)}));
+  d.compras = lista(salvo.compras, LIM.compras).filter(x => x && typeof x==="object" && typeof x.nome==="string" && x.nome.trim())
+    .map(x => ({nome:txt(x.nome.trim(),60), ok:x.ok===true}));
   const pf = (salvo.prefs && typeof salvo.prefs==="object") ? salvo.prefs : {};
   d.prefs.curtidas = lista(pf.curtidas, LIM.curtidas).filter(k => typeof k==="string").map(k => k.slice(0,80));
   if (pf.rejeitadas && typeof pf.rejeitadas==="object" && !Array.isArray(pf.rejeitadas))
@@ -734,7 +795,7 @@ window.addEventListener("storage", e => {
   aplicarCarga();
 });
 function aplicarCarga(){
-  montarEscolha("refChips", REFEICOES, "refeicao"); montarNiveis(); preencherPerfil(); renderDespensa(); atualizaContaFav();
+  montarEscolha("refChips", REFEICOES, "refeicao"); montarNiveis(); preencherPerfil(); renderDespensa(); renderCompras(); atualizaContaFav();
   if (aba==="favoritos") mostrarFavoritos();
   if (aba==="receitas") renderCatalogo();
 }
@@ -999,8 +1060,12 @@ function cabeca(r, ia, aoDesfavoritar, titulo, partes){
   ac.append(bV);
   return {head: h("div",{class:"cab-card"}, titulo, ac), det};
 }
-function cardVerificada(r, falta, motivo, aoDesfavoritar){
-  falta = (falta||[]).filter(Boolean);
+function botaoLista(itens){
+  const b = h("button",{type:"button",class:"ghost",onclick:() => { const n = addCompras(itens); b.textContent = n ? "✓ Na lista" : "Já na lista"; b.disabled = true; }}, "+ Lista");
+  return b;
+}
+function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc){
+  falta = (falta||[]).filter(Boolean); faltaOpc = (faltaOpc||[]).filter(Boolean);
   const c = cabeca(r, false, aoDesfavoritar, h("h3",{class:"titulo"}, r.nome, selo(r)), [
     listaIng(r.ing),
     h("div",{}, h("span",{class:"lbl"},"Modo de preparo"), h("ol",{}, r.passos.map(p => h("li",{}, p)))),
@@ -1008,7 +1073,8 @@ function cardVerificada(r, falta, motivo, aoDesfavoritar){
   return h("article",{class:"recipe " + ((r.autora || r.minha) ? "livro" : "ver"), "data-origem": r.minha ? "minha" : (r.autora ? "livro" : "dayane")},
     c.head,
     pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
-    falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", ")) : null,
+    falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", "), " ", botaoLista(falta)) : null,
+    faltaOpc.length ? h("p",{class:"hint"}, "Opcional (se tiver): "+faltaOpc.join(", ")) : null,
     c.det);
 }
 function cardIA(r, aoDesfavoritar){
@@ -1021,7 +1087,7 @@ function cardIA(r, aoDesfavoritar){
     c.head,
     pillsReceita({estimativa:true, nivel:r.nivel, tempo:r.tempo_min, rende:r.porcoes ? r.porcoes+(r.porcoes==1?" porção":" porções") : "",
       kcal:r.kcal_por_porcao, prot:r.proteina_g_por_porcao, carb:r.carboidrato_g_por_porcao, gord:r.gordura_g_por_porcao}),
-    falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", ")) : null,
+    falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", "), " ", botaoLista(falta)) : null,
     c.det);
 }
 
@@ -1036,12 +1102,20 @@ function rejeitadaAtiva(k){
   return !!t && (Date.now() - t) < DIAS_REJEITADA*86400000;
 }
 function prefsIA(){
-  const nomes = (lista) => lista.filter(k => k.startsWith("I:")).map(k => k.slice(2)).slice(-8);
-  const gosta = nomes(state.prefs.curtidas);
-  const nao = Object.keys(state.prefs.rejeitadas).filter(k => rejeitadaAtiva(k)); 
-  const naoNomes = nomes(nao);
-  return (gosta.length ? "A pessoa curtiu estas receitas da IA (use como inspiração de estilo, sem repetir): "+gosta.join("; ")+"." : "")
-       + (naoNomes.length ? "\nA pessoa NÃO curtiu estas receitas da IA, não repita nem sugira parecidas: "+naoNomes.join("; ")+"." : "");
+  const resolve = k => {
+    if (k.startsWith("L")){ const r = biblioteca().find(x => "L"+x.id===k); return r ? {nome:r.nome, itens:essenciais(r)} : null; }
+    if (k.startsWith("I:")){ const f = state.prefs.favoritos.find(x => x.k===k); return {nome:k.slice(2), itens:(f && f.r && f.r.da_despensa) || []}; }
+    return null;
+  };
+  const chavesGosto = [...new Set([...state.prefs.curtidas, ...state.prefs.favoritos.map(f => f.k)])].slice(-12);
+  const gosta = chavesGosto.map(resolve).filter(Boolean);
+  const naoNomes = Object.keys(state.prefs.rejeitadas).filter(k => rejeitadaAtiva(k)).map(resolve).filter(Boolean).map(x => x.nome).slice(-8);
+  const cont = new Map();
+  gosta.forEach(g => new Set(g.itens.map(i => i.trim().toLowerCase())).forEach(i => cont.set(i, (cont.get(i)||0)+1)));
+  const topo = [...cont.entries()].filter(([,n]) => n>=2).sort((a,b) => b[1]-a[1]).slice(0,8).map(([i]) => i);
+  return (gosta.length ? "Receitas que a pessoa curtiu ou favoritou (use como inspiração de gosto e estilo, sem copiar nem repetir): "+gosta.map(g => g.nome).join("; ")+"." : "")
+       + (topo.length ? "\nIngredientes que aparecem com frequência nas receitas de que ela gosta: "+topo.join(", ")+"." : "")
+       + (naoNomes.length ? "\nA pessoa NÃO curtiu estas receitas, não repita nem sugira parecidas: "+naoNomes.join("; ")+"." : "");
 }
 function acoes(r, ia, aoDesfavoritar){
   const k = chaveRec(r, ia), pf = state.prefs;
@@ -1093,10 +1167,148 @@ function irParaAba(nome){
   if (nome==="favoritos") mostrarFavoritos();
   if (nome==="receitas") renderCatalogo();
 }
-document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => { irParaAba(b.dataset.aba); window.scrollTo({top:0}); }));
+document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => { if (b.dataset.aba==="produto"){ abreProd(); return; } irParaAba(b.dataset.aba); window.scrollTo({top:0}); }));
 window.matchMedia("(min-width:900px)").addEventListener("change", () => irParaAba(aba));
 function abreDlg(d, btn){ if (typeof d.showModal==="function"){ if (!d.open) d.showModal(); } else d.setAttribute("open",""); if (btn) btn.setAttribute("aria-expanded","true"); }
 function fechaDlg(d, btn){ if (typeof d.close==="function"){ if (d.open) d.close(); } else d.removeAttribute("open"); if (btn) btn.setAttribute("aria-expanded","false"); }
+/* ---------- consulta de produto (só no site) ---------- */
+const dlgPr = $("#prodCard");
+const COR_NS = {a:"#038141", b:"#85bb2f", c:"#d9a600", d:"#ee8100", e:"#e63e11"};
+const NOVA_TXT = {1:["#038141","In natura ou minimamente processado"], 2:["#85a21f","Ingrediente culinário"], 3:["#ee8100","Processado"], 4:["#e63e11","Ultraprocessado"]};
+let streamScan = null, timerScan = null;
+function paraScan(){
+  clearTimeout(timerScan); timerScan = null;
+  if (streamScan){ streamScan.getTracks().forEach(t => t.stop()); streamScan = null; }
+  const v = $("#video"); v.hidden = true; v.srcObject = null;
+}
+function abreProd(){ abreDlg(dlgPr, $("#abaProduto")); }
+function fechaProd(){ paraScan(); fechaDlg(dlgPr, $("#abaProduto")); }
+$("#btnFechaProd").addEventListener("click", fechaProd);
+dlgPr.addEventListener("click", e => { if (e.target===dlgPr) fechaProd(); });
+dlgPr.addEventListener("close", paraScan);
+const ALERG = {milk:"leite", gluten:"glúten", eggs:"ovos", soybeans:"soja", nuts:"castanhas", peanuts:"amendoim", fish:"peixe", crustaceans:"crustáceos", "sesame-seeds":"gergelim", celery:"aipo", mustard:"mostarda", lupin:"tremoço", molluscs:"moluscos", "sulphur-dioxide-and-sulphites":"sulfitos"};
+const fmt = (v, un) => v==null ? "—" : String(v).replace(".",",")+" "+un;
+function mostraProduto(p){
+  const box = $("#resProd"); box.textContent = "";
+  if (!p || !p.encontrado){ box.append(h("p",{class:"hint"}, "Não encontrei esse produto na base. Confira o número ou tente outro produto.")); return; }
+  const letras = ["a","b","c","d","e"];
+  const ns = p.nutriscore ? h("div",{class:"ns",role:"img","aria-label":"Nutri-Score "+p.nutriscore.toUpperCase()}, letras.map(l => { const b = h("b",{class:l===p.nutriscore?"on":""}, l.toUpperCase()); b.style.background = COR_NS[l]; return b; })) : h("span",{class:"hint"}, "Nutri-Score: não disponível");
+  const nv = p.nova ? h("div",{class:"nova"}, (() => { const b = h("b",{}, p.nova); b.style.background = NOVA_TXT[p.nova][0]; return b; })(), h("span",{}, "NOVA "+p.nova+": "+NOVA_TXT[p.nova][1])) : h("span",{class:"hint"}, "NOVA: não disponível");
+  const n = p.n || {};
+  const linhas = [["Calorias",fmt(n.kcal,"kcal")],["Carboidratos",fmt(n.carb,"g")],["  dos quais açúcares",fmt(n.acuc,"g")],["Proteínas",fmt(n.prot,"g")],["Gorduras totais",fmt(n.gord,"g")],["  saturadas",fmt(n.sat,"g")],["Fibras",fmt(n.fibra,"g")],["Sódio",fmt(n.sodio_mg,"mg")]];
+  const semNutri = Object.values(n).every(v => v==null);
+  box.append(
+    h("div",{class:"prod-cab"}, h("h3",{class:"titulo"}, p.nome || "Produto sem nome"), h("span",{class:"hint"}, [p.marca, p.quantidade].filter(Boolean).join(" · "))),
+    h("div",{class:"prod-badges"}, ns, nv),
+    semNutri ? h("p",{class:"hint"}, "Este produto não tem tabela nutricional cadastrada.") :
+      h("div",{}, h("span",{class:"lbl"},"Por 100 g ou 100 ml"), h("table",{class:"tn"}, h("tbody",{}, linhas.map(([a,b]) => h("tr",{}, h("td",{}, a.startsWith("  ") ? h("span",{class:"hint"}, a.trim()) : a), h("td",{}, b)))))),
+    p.ingredientes ? h("div",{}, h("span",{class:"lbl"},"Ingredientes"), h("p",{}, p.ingredientes)) : h("p",{class:"hint"}, "Lista de ingredientes não cadastrada."),
+    p.aditivos && p.aditivos.length ? h("div",{}, h("span",{class:"lbl"},"Aditivos ("+p.aditivos.length+")"), h("p",{}, p.aditivos.join(", "))) : null,
+    p.alergenicos && p.alergenicos.length ? h("p",{class:"hint"}, "Alérgenos informados: "+p.alergenicos.map(a => ALERG[a] || a).join(", ")) : null,
+    h("div",{class:"cabcont"},
+      h("button",{type:"button",onclick:e => { const nome = [p.nome, p.marca].filter(Boolean).join(" "); const k = addCompras([nome]); e.target.textContent = k ? "✓ Na lista" : "Já na lista"; e.target.disabled = true; }}, "+ Lista de compras"),
+      h("button",{type:"button",onclick:e => { mesclar([{nome:p.nome || "produto"}]); e.target.textContent = "✓ Na despensa"; e.target.disabled = true; }}, "Tenho em casa")));
+}
+async function consultaProduto(codigo){
+  const st = $("#stProd"), box = $("#resProd"); box.textContent = "";
+  codigo = String(codigo||"").replace(/\D/g,"");
+  if (codigo.length<8 || codigo.length>14){ setStatus(st,"O código de barras tem de 8 a 14 números.",true); return; }
+  const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
+  const btn = $("#btnBuscaProd"); btn.disabled = true;
+  setStatus(st,"Consultando o produto…",false,true);
+  try {
+    const r = await fetch("/api/produto/"+codigo, {headers:{"x-codigo":cod}, signal: AbortSignal.timeout(15000)});
+    if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,"",false); return; }
+    if (r.status===429){ const j = await r.json().catch(() => ({})); setStatus(st, j.msg || "Muitas consultas. Tente mais tarde.", true); return; }
+    if (!r.ok){ setStatus(st,"Não consegui consultar a base de produtos agora. Tente de novo em instantes.",true); return; }
+    mostraProduto(await r.json()); setStatus(st,"");
+  } catch(_){ setStatus(st,"Sem conexão com a base de produtos. Tente de novo.",true); }
+  finally { btn.disabled = false; }
+}
+$("#btnBuscaProd").addEventListener("click", () => consultaProduto($("#codBarras").value));
+$("#codBarras").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); consultaProduto($("#codBarras").value); } });
+$("#btnScan").addEventListener("click", async () => {
+  const st = $("#stProd"), v = $("#video");
+  if (streamScan){ paraScan(); setStatus(st,""); return; }
+  try {
+    const det = new window.BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+    streamScan = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}, audio:false});
+    v.srcObject = streamScan; v.hidden = false; await v.play();
+    setStatus(st,"Aponte a câmera para o código de barras…");
+    const volta = async () => {
+      if (!streamScan) return;
+      try { const r = await det.detect(v); if (r && r.length){ const c = r[0].rawValue; paraScan(); $("#codBarras").value = c; consultaProduto(c); return; } } catch(_){}
+      timerScan = setTimeout(volta, 250);
+    };
+    volta();
+  } catch(e){
+    paraScan();
+    setStatus(st, e && e.name==="NotAllowedError" ? "Câmera não liberada. Digite o número do código." : "Não consegui usar a câmera. Digite o número do código.", true);
+  }
+});
+
+/* ---------- lista de compras ---------- */
+function addCompras(nomes){
+  let n = 0;
+  for (const x of nomes){
+    const nome = String(x||"").trim().slice(0,60);
+    if (!nome || state.compras.some(c => norm(c.nome)===norm(nome))) continue;
+    if (state.compras.length >= LIM.compras) break;
+    state.compras.push({nome, ok:false}); n++;
+  }
+  renderCompras(); salvar(); return n;
+}
+function caixa(c){ const i = h("input",{type:"checkbox","aria-label":"Comprado: "+c.nome,onchange:e => { c.ok = e.target.checked; renderCompras(); salvar(); }}); i.checked = c.ok; return i; }
+function renderCompras(){
+  const ul = $("#listaCompras"); ul.textContent = "";
+  state.compras.forEach((c, i) => {
+    ul.append(h("li",{class:c.ok?"ok":""},
+      h("label",{}, caixa(c), h("span",{}, c.nome)),
+      h("button",{type:"button","aria-label":"Remover "+c.nome,onclick:() => { state.compras.splice(i,1); renderCompras(); salvar(); }}, "×")));
+  });
+  $("#comprasVazia").hidden = state.compras.length>0;
+  const nm = state.compras.filter(c => !c.ok).length, cc = $("#contCompras");
+  cc.hidden = !nm; cc.textContent = nm;
+}
+function faltasDosFavoritos(){
+  const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  const out = [];
+  for (const f of state.prefs.favoritos){
+    if (f.r){ (f.r.faltando||[]).forEach(x => out.push(x)); continue; }
+    const rec = biblioteca().find(x => "L"+x.id===f.k);
+    if (rec) essenciais(rec).filter(i => !combinaItem(i, dp)).forEach(x => out.push(x));
+  }
+  return out;
+}
+$("#btnAddCompra").addEventListener("click", () => { const i = $("#novoCompra"); if (addCompras([i.value])===0 && i.value.trim()) setStatus($("#stCompras"),"Esse item já está na lista.",true); else setStatus($("#stCompras"),""); i.value = ""; i.focus(); });
+$("#novoCompra").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); $("#btnAddCompra").click(); } });
+$("#btnComprasFav").addEventListener("click", () => {
+  if (!state.prefs.favoritos.length){ setStatus($("#stCompras"),"Você ainda não favoritou nenhuma receita.",true); return; }
+  const n = addCompras(faltasDosFavoritos());
+  setStatus($("#stCompras"), n ? n+(n===1?" item adicionado":" itens adicionados")+" dos seus favoritos." : "Você já tem tudo dos favoritos, ou os itens já estão na lista.");
+});
+$("#btnComprasCopia").addEventListener("click", async () => {
+  const pend = state.compras.filter(c => !c.ok).map(c => "- "+c.nome);
+  if (!pend.length){ setStatus($("#stCompras"),"Não há itens pendentes para enviar.",true); return; }
+  const texto = "Lista de compras\n"+pend.join("\n");
+  try { if (navigator.share){ await navigator.share({text:texto}); return; } } catch(e){ if (e && e.name==="AbortError") return; }
+  try { await navigator.clipboard.writeText(texto); setStatus($("#stCompras"),"Lista copiada. É só colar no WhatsApp."); }
+  catch(_){ setStatus($("#stCompras"),"Não consegui copiar. Selecione e copie manualmente.",true); }
+});
+$("#btnComprei").addEventListener("click", () => {
+  const ok = state.compras.filter(c => c.ok);
+  if (!ok.length){ setStatus($("#stCompras"),"Marque os itens que você comprou.",true); return; }
+  mesclar(ok.map(c => ({nome:c.nome})));
+  state.compras = state.compras.filter(c => !c.ok); renderCompras(); salvar();
+  setStatus($("#stCompras"), ok.length+(ok.length===1?" item foi":" itens foram")+" para a despensa.");
+});
+$("#btnLimpaCompras").addEventListener("click", () => { if (!state.compras.length) return; if (confirm("Limpar toda a lista de compras?")){ state.compras = []; renderCompras(); salvar(); } });
+const dlgC = $("#comprasCard");
+$("#btnCompras").addEventListener("click", () => abreDlg(dlgC, $("#btnCompras")));
+$("#btnFechaCompras").addEventListener("click", () => fechaDlg(dlgC, $("#btnCompras")));
+dlgC.addEventListener("click", e => { if (e.target===dlgC) fechaDlg(dlgC, $("#btnCompras")); });
+dlgC.addEventListener("close", () => $("#btnCompras").setAttribute("aria-expanded","false"));
+
 const dlgP = $("#perfilCard"), dlgR = $("#recCard"), dlgD = $("#despCard");
 $("#btnDesp").addEventListener("click", () => abreDlg(dlgD, $("#btnDesp")));
 $("#btnFechaDesp").addEventListener("click", () => fechaDlg(dlgD, $("#btnDesp")));
@@ -1161,13 +1373,14 @@ function mostrarFavoritos(){
 /* Passo 1: escolher, na biblioteca da nutricionista, receitas que a despensa permite */
 async function escolherVerificadas(despensa){
   const despPal = new Set(palavras(despensa));
-  const gosto = k => state.prefs.curtidas.includes(k) ? 1 : 0;
+  const gosto = k => (state.prefs.curtidas.includes(k) || state.prefs.favoritos.some(f => f.k===k)) ? 1 : 0;
   const elegiveis = biblioteca()
     .filter(r => r.ref.includes(pedido.refeicao) && (pedido.nivel==="Variado" || r.nivel===pedido.nivel) && !rejeitadaAtiva("L"+r.id))
-    .map(r => ({r, falta: r.itens.filter(i => !combinaItem(i, despPal))}))
+    .map(r => ({r, falta: essenciais(r).filter(i => !combinaItem(i, despPal)), faltaOpc: (r.opc||[]).filter(i => !combinaItem(i, despPal))}))
     .filter(x => x.falta.length <= 1)
     .sort((a,b) => a.falta.length-b.falta.length || gosto("L"+b.r.id)-gosto("L"+a.r.id) || (!!a.r.autora)-(!!b.r.autora));
-  const catalogo = elegiveis.slice(0,30).map(({r}) => ({id:r.id, nome:r.nome, nivel:r.nivel, origem: r.minha ? "minha" : (r.autora ? "e-book" : "nutricionista"), ...(gosto("L"+r.id) ? {curtida:true} : {}), itens:r.itens, ...(r.equip && r.equip.length ? {equip:r.equip} : {})}));
+  const porId = new Map(elegiveis.map(x => [x.r.id, x]));
+  const catalogo = elegiveis.slice(0,30).map(({r}) => ({id:r.id, nome:r.nome, nivel:r.nivel, origem: r.minha ? "minha" : (r.autora ? "e-book" : "nutricionista"), ...(gosto("L"+r.id) ? {curtida:true} : {}), itens:essenciais(r), ...(r.equip && r.equip.length ? {equip:r.equip} : {})}));
   if (!catalogo.length) return [];
   const p = state.perfil;
   const prompt =
@@ -1188,7 +1401,7 @@ ${JSON.stringify(catalogo)}
 
 REGRAS
 - Escolha no máximo 3 receitas do catálogo que a pessoa consegue fazer agora. Receitas com \"curtida\":true são do gosto da pessoa: prefira-as quando servirem. Se alguma receita com origem \"nutricionista\" servir, inclua pelo menos uma; complete com as de \"e-book\". Varie os tipos de receita.
-- Considere "feita agora" quando todos os "itens" estão na despensa ou falta no máximo 1 item. Considere equivalências razoáveis (ex.: "frango" serve para "frango desfiado"; "queijo branco" serve para "queijo minas"). Ignore sal, pimenta, orégano, azeite, óleo, alho e cebola.
+- Considere "feita agora" quando todos os "itens" estão na despensa ou falta no máximo 1 item. Considere equivalências razoáveis (ex.: "frango" serve para "frango desfiado"; "queijo branco" serve para "queijo minas"). Ignore sal, pimenta, orégano, azeite, óleo, alho e cebola. O corte específico não é obrigatório: carne moída serve para "patinho moído" (de preferência patinho), e qualquer corte de frango serve para a receita de frango.
 - Descarte receitas com algo que a pessoa não come ou não gosta, ou que exijam equipamento que ela não tem (ex.: forno, micro-ondas, liquidificador, processador). Quando o catálogo trouxer \"equip\", é o equipamento necessário (geladeira e freezer podem ser considerados disponíveis).
 - Se o nível for "Variado", varie os níveis quando possível. Prefira receitas que usem mais itens que a pessoa já tem.
 - Se nenhuma servir, devolva lista vazia. Não invente ids.
@@ -1204,19 +1417,21 @@ Responda SOMENTE com JSON: {"escolhidas":[{"id":0,"faltando":["..."],"motivo":"f
     if (!rec.ref.includes(pedido.refeicao)) continue;
     if (pedido.nivel!=="Variado" && rec.nivel!==pedido.nivel) continue;
     vistos.add(rec.id);
-    saida.push({rec, falta:Array.isArray(e.faltando)?e.faltando:[], motivo:e.motivo||""});
+    const el = porId.get(rec.id);
+    if (!el) continue;
+    saida.push({rec, falta:el.falta, faltaOpc:el.faltaOpc, motivo:e.motivo||""});
     if (saida.length===3) break;
   }
   /* Garante 3 sugestões no modo Variado (níveis diferentes primeiro) ou quando a IA não escolheu nada */
   if (saida.length < 3 && (pedido.nivel==="Variado" || !saida.length)){
     const ids = new Set(saida.map(x => x.rec.id)), niveis = new Set(saida.map(x => x.rec.nivel));
     for (const passo of [0,1]){
-      for (const {r, falta} of elegiveis){
+      for (const {r, falta, faltaOpc} of elegiveis){
         if (saida.length>=3) break;
         if (ids.has(r.id)) continue;
         if (passo===0 && pedido.nivel==="Variado" && niveis.has(r.nivel)) continue;
         ids.add(r.id); niveis.add(r.nivel);
-        saida.push({rec:r, falta, motivo:"Usa itens que você já tem."});
+        saida.push({rec:r, falta, faltaOpc, motivo:"Usa itens que você já tem."});
       }
     }
   }
@@ -1239,7 +1454,7 @@ $("#btnSugerir").addEventListener("click", async () => {
     catch(e){ if (e && (e.code==="not_granted" || e.code==="rate_limited")) throw e; verif = []; }
 
     const daNutri = verif.filter(v => !v.rec.autora && !v.rec.minha), doLivro = verif.filter(v => v.rec.autora), dasMinhas = verif.filter(v => v.rec.minha);
-    [...daNutri, ...doLivro, ...dasMinhas].forEach(v => box.append(cardVerificada(v.rec, v.falta, v.motivo)));
+    [...daNutri, ...doLivro, ...dasMinhas].forEach(v => box.append(cardVerificada(v.rec, v.falta, v.motivo, undefined, v.faltaOpc)));
 
     box.append(blocoIA(despensa, verif));
     if (verif.length) $("#filtros").hidden = false;
@@ -1325,15 +1540,22 @@ Responda SOMENTE com JSON neste formato:
 
 /* ---------- casamento de itens e minhas receitas ---------- */
 const semAcento = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
-const IGNORA = new Set(["de","da","do","das","dos","com","sem","ou","em","para","uma","um","ja","ao","sal","pimenta","oregano","agua","oleo","azeite","alho","cebola","cheiro","verde","cozido","cozida","ralado","ralada","light","zero","acucar","integral","natural","picado","picada","fatiado","fatiada","desfiado","desfiada","maduro","madura","fresco","fresca","pronto","pronta","tipo","fruta"]);
+const IGNORA = new Set(["de","da","do","das","dos","com","sem","ou","em","para","uma","um","ja","ao","sal","pimenta","oregano","agua","oleo","azeite","alho","cebola","cheiro","verde","cozido","cozida","ralado","ralada","light","zero","acucar","integral","natural","picado","picada","fatiado","fatiada","desfiado","desfiada","maduro","madura","fresco","fresca","pronto","pronta","tipo","fruta","peito","file"]);
 const sing = w => w.replace(/(oes|aes)$/,"ao").replace(/(?<=[a-z0-9]{3})s$/,"");
-const palavras = t => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean).map(sing);
+/* Cortes e variações que valem pelo mesmo ingrediente (ex.: patinho moído = carne moída) */
+const EQUIVALE = {patinho:"carne", coxao:"carne", acem:"carne", musculo:"carne", alcatra:"carne", maminha:"carne", fraldinha:"carne", contrafile:"carne", lagarto:"carne",
+  sobrecoxa:"frango", coxa:"frango", sassami:"frango", tilapia:"peixe", merluza:"peixe", pescada:"peixe", salmao:"peixe", mucarela:"queijo", mussarela:"queijo"};
+const palavras = t => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean).map(sing).flatMap(w => EQUIVALE[w] ? [w, EQUIVALE[w]] : [w]);
 function combinaItem(item, despPal){
   const ws = palavras(item).filter(w => w.length>=3 && !IGNORA.has(w));
   if (!ws.length) return true;
   return ws.some(w => despPal.has(w));
 }
 const biblioteca = () => VERIFICADAS.concat(state.minhas);
+/* Curadoria: nível ajustado e ingredientes opcionais (n = nível, o = opcionais) */
+const CURADORIA = {"8":{"n":"Simples","o":["cheiro-verde"]},"12":{"o":["cheiro-verde","manjericão"]},"13":{"o":["chia"]},"14":{"o":["linhaça dourada"]},"16":{"n":"Simples","o":["tomate-cereja ou tomate"]},"17":{"n":"Simples"},"20":{"n":"Complexo"},"21":{"o":["alecrim"]},"22":{"o":["fermento em pó"]},"24":{"o":["canela"]},"26":{"n":"Simples","o":["chia"]},"27":{"o":["canela"]},"29":{"n":"Simples"},"31":{"n":"Simples","o":["canela ou cacau em pó"]},"32":{"n":"Simples"},"101":{"o":["extrato de baunilha"]},"104":{"o":["extrato de baunilha","chocolate amargo"]},"105":{"o":["coco ralado"]},"108":{"o":["chocolate amargo"]},"110":{"o":["canela"]},"112":{"n":"Simples"},"114":{"o":["extrato de baunilha","canela"]},"116":{"n":"Médio"},"117":{"o":["extrato de baunilha"]},"119":{"n":"Simples","o":["extrato de baunilha"]},"120":{"o":["whey"]},"124":{"o":["extrato de baunilha"]},"126":{"n":"Médio"},"128":{"o":["chocolate amargo"]},"130":{"o":["canela","extrato de baunilha"]},"132":{"o":["cheiro-verde"]},"133":{"o":["canela","extrato de baunilha","chia","coco ralado"]},"134":{"o":["chia"]},"135":{"n":"Médio","o":["canela","extrato de baunilha"]},"136":{"o":["cheiro-verde"]},"137":{"n":"Médio","o":["canela","chocolate amargo"]},"138":{"o":["extrato de baunilha"]},"139":{"n":"Médio","o":["pasta de amendoim"]},"141":{"o":["extrato de baunilha"]},"144":{"o":["extrato de baunilha"]},"145":{"o":["limão","extrato de baunilha","iogurte"]},"146":{"o":["canela"]},"147":{"o":["extrato de baunilha","whey de chocolate"]},"149":{"o":["extrato de baunilha","limão"]},"150":{"o":["canela","extrato de baunilha"]},"153":{"n":"Médio","o":["açúcar de coco"]},"154":{"n":"Médio","o":["orégano","manjericão"]},"155":{"o":["canela"]},"157":{"o":["chocolate amargo"]},"159":{"n":"Médio"},"160":{"n":"Médio"},"162":{"n":"Médio"},"163":{"o":["extrato de baunilha"]},"166":{"n":"Médio","o":["requeijão light"]},"171":{"o":["extrato de baunilha"]},"172":{"o":["canela","extrato de baunilha"]},"173":{"o":["limão","manjericão"]},"174":{"o":["cebolinha","cheiro-verde"]},"175":{"o":["orégano"]},"176":{"o":["limão"]},"177":{"o":["extrato de baunilha","canela"]},"178":{"o":["canela"]},"180":{"o":["extrato de baunilha"]},"181":{"o":["canela"]},"182":{"o":["extrato de baunilha"]},"184":{"o":["extrato de baunilha"]},"186":{"n":"Médio"},"187":{"n":"Médio","o":["chia"]},"188":{"o":["cheiro-verde"]},"192":{"o":["sal"]},"193":{"o":["orégano"]},"196":{"o":["páprica picante"]},"197":{"n":"Médio","o":["sal"]},"200":{"o":["gengibre","limão"]},"201":{"n":"Médio","o":["extrato de baunilha","canela"]},"202":{"o":["limão"]},"203":{"o":["extrato de baunilha","chocolate amargo"]},"205":{"o":["chia"]},"206":{"n":"Médio","o":["whey"]},"208":{"o":["cacau em pó"]},"211":{"n":"Médio"},"212":{"o":["páprica picante"]},"214":{"o":["cheiro-verde"]},"217":{"n":"Simples","o":["macarrão","tomate","cebola"]},"219":{"n":"Médio"},"220":{"o":["páprica picante"]},"225":{"n":"Médio"},"226":{"o":["orégano","manjericão"]},"228":{"n":"Médio"},"229":{"n":"Médio"},"235":{"n":"Médio"}};
+VERIFICADAS.forEach(r => { const c = CURADORIA[r.id]; if (c){ if (c.n) r.nivel = c.n; if (c.o) r.opc = c.o; } });
+const essenciais = r => r.itens.filter(i => !(r.opc||[]).includes(i));
 const NIVEIS_OK = ["Simples","Médio","Complexo"];
 const limpa = (v, max=200) => String(v==null ? "" : v).replace(/\s+/g," ").trim().slice(0,max);
 const numPos = v => { const n = Number(String(v==null ? "" : v).replace(",",".")); return isFinite(n) && n>0 && n<5000 ? Math.round(n*10)/10 : null; };
@@ -1592,6 +1814,8 @@ irParaAba("despensa");
   if (MODO_WEB){
     sample = criarSampleWeb();
     dict = criarDitadoWeb(); if (dict) ligarVoz();
+    $("#abaProduto").hidden = false;
+    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("#btnScan").hidden = false;
     $("#privacidade").hidden = false;
     await carregar(); aplicarCarga();
     if (!lerCodigo()) pedirCodigo();
