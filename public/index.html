@@ -1337,7 +1337,7 @@ async function importaNota(entrada, comoTexto){
     const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify(corpo), signal: AbortSignal.timeout(100000)});
     const j = await r.json().catch(() => ({}));
     if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
-    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); if (!comoTexto) $("#colaNota").hidden = false; return; }
+    if (!r.ok){ setStatus(st, (j.msg || "Não consegui ler essa nota agora.") + (j.detalhe ? " [Detalhe técnico: "+String(j.detalhe).slice(0,300)+"]" : ""), true); if (!comoTexto) $("#colaNota").hidden = false; return; }
     mostraNota(j); setStatus(st,""); $("#colaNota").hidden = true; $("#textoNota").value = "";
   } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
   finally { botoes.forEach(b => b.disabled = false); }
