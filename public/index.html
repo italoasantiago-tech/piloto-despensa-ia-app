@@ -315,6 +315,14 @@ input.inv,select.inv{border-color:var(--warn)}
         <video id="videoNota" playsinline muted hidden style="width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover"></video>
         <button type="button" id="lampNota" hidden>Lanterna</button>
         <div class="status" id="stNota" role="status" aria-live="polite"></div>
+        <button type="button" class="ghost" id="btnMostraCola">O link não funcionou? Colar o texto da página</button>
+        <div id="colaNota" hidden>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <p class="hint">Abra o link da nota no navegador do celular, selecione todo o texto da página, copie e cole aqui. O CPF é descartado antes da leitura.</p>
+            <textarea id="textoNota" maxlength="100000" placeholder="Cole aqui o texto da página da nota" aria-label="Texto da página da nota"></textarea>
+            <button type="button" class="primary" id="btnImportaTexto">Importar texto colado</button>
+          </div>
+        </div>
         <div id="resNota" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
     </details>
@@ -1311,22 +1319,31 @@ function mostraNota(r){
   }}, "Adicionar marcados à despensa");
   box.append(h("p",{class:"hint"}, [r.mercado, r.data].filter(Boolean).join(" · ") || "Itens da nota"), ul, add);
 }
-async function importaNota(texto){
+async function importaNota(entrada, comoTexto){
   const st = $("#stNota"); $("#resNota").textContent = "";
-  const url = linkDaNota(texto);
-  if (!url){ setStatus(st,"Cole o link que aparece ao ler o QR Code da nota.",true); return; }
+  let corpo;
+  if (comoTexto){
+    if (String(entrada||"").trim().length < 100){ setStatus(st,"Cole o texto completo da página da nota.",true); return; }
+    corpo = {texto:String(entrada).slice(0,100000)};
+  } else {
+    const url = linkDaNota(entrada);
+    if (!url){ setStatus(st,"Cole o link que aparece ao ler o QR Code da nota.",true); return; }
+    corpo = {url};
+  }
   const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
-  const btn = $("#btnImportaNota"); btn.disabled = true;
-  setStatus(st,"Abrindo a nota e separando os alimentos… pode levar uns segundos.",false,true);
+  const botoes = [$("#btnImportaNota"), $("#btnImportaTexto")]; botoes.forEach(b => b.disabled = true);
+  setStatus(st,"Lendo a nota e separando os alimentos… pode levar uns segundos.",false,true);
   try {
-    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify({url}), signal: AbortSignal.timeout(100000)});
+    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify(corpo), signal: AbortSignal.timeout(100000)});
     const j = await r.json().catch(() => ({}));
     if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
-    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); return; }
-    mostraNota(j); setStatus(st,"");
+    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); if (!comoTexto) $("#colaNota").hidden = false; return; }
+    mostraNota(j); setStatus(st,""); $("#colaNota").hidden = true; $("#textoNota").value = "";
   } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
-  finally { btn.disabled = false; }
+  finally { botoes.forEach(b => b.disabled = false); }
 }
+$("#btnMostraCola").addEventListener("click", () => { const c = $("#colaNota"); c.hidden = !c.hidden; if (!c.hidden) $("#textoNota").focus(); });
+$("#btnImportaTexto").addEventListener("click", () => importaNota($("#textoNota").value, true));
 $("#btnImportaNota").addEventListener("click", () => importaNota($("#linkNota").value));
 $("#linkNota").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); importaNota($("#linkNota").value); } });
 $("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; importaNota(c); }, "Cole o link do QR Code."));
