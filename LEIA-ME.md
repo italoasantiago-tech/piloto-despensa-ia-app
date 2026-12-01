@@ -110,6 +110,3 @@ Você precisa ser administrador do portfólio empresarial do app para fazer isso
 
 ## Consulta de produtos (código de barras)
 O site consulta o Open Food Facts (base aberta, licença ODbL) pelo servidor, com cache de 24 h. Variável opcional no Railway: `OFF_CONTATO` (seu e-mail), usada no identificador que a base pede nas consultas. A aba "Produtos" só aparece no site, não no artefato do Claude. A câmera só funciona em navegadores com leitor de código de barras (Chrome no Android); nos demais, digite o número.
-
-## Importar compra pela nota fiscal
-Na Despensa, "Importar compra da nota fiscal". O site da Fazenda recusa acessos automáticos de servidores (devolve "Request Rejected"), e o app respeita isso: não abre a página sozinho. A pessoa escaneia o QR Code (ou cola o link), abre a nota no próprio navegador, copia o texto da página e toca em "Colar e importar". O servidor remove o CPF, a IA separa só os alimentos, e a pessoa confere a lista antes de adicionar à despensa. A nota não é guardada.
