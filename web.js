@@ -46,23 +46,6 @@ export function limparProduto(p) {
   };
 }
 
-// Importação de compra: a pessoa copia o texto da nota no próprio navegador e cola no app (o site da Fazenda recusa acessos automáticos de servidores, e o app respeita isso)
-export function textoDaNota(html) {
-  return String(html ?? "")
-    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, " ")   // nunca enviar CPF para a IA
-    .replace(/\s+/g, " ").trim().slice(0, 30000);
-}
-export function limparNota(obj) {
-  const itens = (Array.isArray(obj?.itens) ? obj.itens : [])
-    .filter((i) => i && typeof i.nome === "string" && i.alimento !== false)
-    .map((i) => ({ nome: txtc(i.nome, 60).toLowerCase(), quantidade: txtc(i.quantidade, 30) }))
-    .filter((i) => i.nome).slice(0, 120);
-  const vistos = new Set();
-  return { mercado: txtc(obj?.mercado, 60), data: txtc(obj?.data, 20), itens: itens.filter((i) => !vistos.has(i.nome) && vistos.add(i.nome)) };
-}
 const hash = (s) => createHash("sha256").update(s).digest();
 
 export function montarWeb(app, opcoes = {}) {
@@ -138,7 +121,7 @@ export function montarWeb(app, opcoes = {}) {
   app.get("/saude", (_req, res) => res.type("text/plain").send("ok"));
   app.get("/robots.txt", (_req, res) => res.type("text/plain").send("User-agent: *\nDisallow: /\n"));
 
-  const json = express.json({ limit: "200kb" });
+  const json = express.json({ limit: "64kb" });
   const MAX_FALHAS = 20; // tentativas de código errado por hora, por endereço
 
   app.post("/api/entrar", json, (req, res) => {
@@ -179,41 +162,6 @@ export function montarWeb(app, opcoes = {}) {
     } catch (e) {
       console.error(`IA ${tier} código#${idx + 1} falhou: HTTP ${e?.status || "?"} ${e?.name || ""} ${String(e?.error?.error?.message || e?.message || "").slice(0, 200)}`);
       res.status(502).json({ erro: "ia" });
-    }
-  });
-
-  app.post("/api/nota", json, async (req, res) => {
-    const ip = req.ip;
-    if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
-    const idx = acharCodigo(req.get("x-codigo"));
-    if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
-    const colado = typeof req.body?.texto === "string" ? req.body.texto : "";
-    if (colado.length < 100 || colado.length > 120_000) return res.status(400).json({ erro: "texto", msg: "O texto colado parece incompleto. Copie a página inteira da nota." });
-    if (contar("dia", DIA) >= limiteDia) return res.status(429).json({ erro: "limite", msg: "O limite de uso de hoje foi atingido. Volte amanhã." });
-    if (contar("c:" + idx, HORA) >= limiteHora || contar("i:" + ip, HORA) >= limiteHora * 2)
-      return res.status(429).json({ erro: "limite", msg: "Você atingiu o limite de uso por hora. Tente de novo mais tarde." });
-    registrar("dia"); registrar("c:" + idx); registrar("i:" + ip);
-
-    const t0 = agora();
-    const texto = textoDaNota(colado);
-    if (texto.length < 150 || /request rejected|captcha|acesso negado/i.test(texto.slice(0, 300))) {
-      return res.status(422).json({ erro: "texto", msg: "O texto colado não parece ser a lista da nota. Copie a página inteira da nota e tente de novo." });
-    }
-    const prompt = `Abaixo está o texto de uma nota fiscal de consumidor (NFC-e) de supermercado. Extraia só os ALIMENTOS e BEBIDAS que servem para cozinhar ou consumir em casa. Ignore limpeza, higiene, utensílios e sacolas.
-Regras: "nome" em português simples e minúsculo, sem marca nem abreviação (ex.: "HF.TOMATE ITALIANO" vira "tomate"; "FRANGO COXA/SOBRECOXA CONG" vira "coxa e sobrecoxa de frango"). "quantidade" com a unidade da compra (ex.: "655 g", "2 un", "1 L"), vazia se não souber. Junte itens repetidos. No máximo 100 itens.
-Responda SOMENTE com JSON: {"mercado":"","data":"dd/mm/aaaa","itens":[{"nome":"","quantidade":"","alimento":true}]}
-
-TEXTO DA NOTA:
-${texto}`;
-    try {
-      const r = await chamarIA({ model: MODELOS.quick, system: SISTEMA, prompt, maxTokens: MAX_TOKENS.default });
-      const bruto = String(r.text ?? ""); const ini = bruto.indexOf("{"), fim = bruto.lastIndexOf("}");
-      const nota = limparNota(JSON.parse(bruto.slice(ini, fim + 1)));
-      console.log(`Nota código#${idx + 1} ${nota.itens.length} itens ${agora() - t0}ms`);
-      res.json(nota);
-    } catch (e) {
-      console.error(`Nota código#${idx + 1} IA falhou: ${String(e?.message || "").slice(0, 120)}`);
-      res.status(502).json({ erro: "ia", msg: "Não consegui interpretar a nota. Tente de novo." });
     }
   });
 

@@ -1,7 +1,7 @@
 // Testes do site (sem internet e sem gastar IA de verdade): node test-web.js
 import assert from "node:assert/strict";
 import express from "express";
-import { montarWeb, limparProduto, textoDaNota, limparNota } from "./web.js";
+import { montarWeb, limparProduto } from "./web.js";
 
 let ok = 0;
 const teste = async (nome, fn) => { try { await fn(); ok++; console.log("ok  -", nome); } catch (e) { console.error("FALHOU -", nome, "\n", e.message); process.exitCode = 1; } };
@@ -140,39 +140,6 @@ await teste("produto: limite por hora vale para consultas novas", async () => {
   assert.equal((await prod(s.base, "7891234567003")).status, 429); s.fechar();
 });
 
-const nota = (base, corpo, cod = "ana-1234") => fetch(base + "/api/nota", { method: "POST", headers: { "content-type": "application/json", ...(cod ? { "x-codigo": cod } : {}) }, body: JSON.stringify(corpo) });
-const HTML_NOTA = "<html><script>x=1</script><body><table><tr><td>HF.TOMATE ITALIANO 0,655KG x 22,90</td></tr><tr><td>DET.LIQ.LIMPOL COCO</td></tr></table> CONSUMIDOR CPF: 123.456.789-09 " + "texto da nota ".repeat(30) + "</body></html>";
-const JSON_NOTA = 'Aqui: {"mercado":"Atacadão","data":"30/11/2026","itens":[{"nome":"Tomate","quantidade":"655 g","alimento":true},{"nome":"detergente","alimento":false},{"nome":"tomate","quantidade":"1 un"},{"nome":"<b>cebola</b>","quantidade":"350 g"}]}';
-
-await teste("nota: o texto enviado à IA não leva CPF nem scripts", async () => {
-  const t = textoDaNota(HTML_NOTA); assert.ok(!/123\.456|x=1/.test(t)); assert.match(t, /TOMATE ITALIANO/);
-});
-
-await teste("nota: exige código, valida o texto e devolve só alimentos, sem CPF na IA", async () => {
-  let enviado = ""; let chamadas = 0;
-  const s = await subir({ chamador: async (p) => { chamadas++; enviado = p.prompt; return { text: JSON_NOTA }; } });
-  assert.equal((await nota(s.base, { texto: HTML_NOTA }, null)).status, 401);
-  assert.equal((await nota(s.base, { texto: "curto" })).status, 400);
-  assert.equal((await nota(s.base, { texto: "a".repeat(120_001) })).status, 400);
-  assert.equal((await nota(s.base, { url: "https://www.nfce.fazenda.sp.gov.br/x" })).status, 400);
-  assert.equal(chamadas, 0);
-  const r = await nota(s.base, { texto: HTML_NOTA }); const j = await r.json();
-  assert.equal(r.status, 200); assert.deepEqual(j.itens.map((i) => i.nome), ["tomate", "<b>cebola</b>"]); assert.equal(j.mercado, "Atacadão");
-  assert.ok(!/123\.456/.test(enviado)); s.fechar();
-});
-
-await teste("nota: página de bloqueio colada por engano é recusada sem gastar IA", async () => {
-  let chamadas = 0; const s = await subir({ chamador: async () => { chamadas++; return { text: JSON_NOTA }; } });
-  const r = await nota(s.base, { texto: "Request Rejected The requested URL was rejected. " + "x".repeat(200) });
-  assert.equal(r.status, 422); assert.equal(chamadas, 0); s.fechar();
-});
-
-await teste("nota: IA que devolve lixo dá 502 sem vazar detalhes; limparNota aguenta lixo", async () => {
-  const s = await subir({ chamador: async () => ({ text: "não é json segredo-interno" }) });
-  const r = await nota(s.base, { texto: HTML_NOTA }); const tx = await r.text(); assert.equal(r.status, 502); assert.ok(!/segredo/.test(tx)); s.fechar();
-  assert.deepEqual(limparNota(null), { mercado: "", data: "", itens: [] });
-  assert.equal(limparNota({ itens: [5, null, { nome: 7 }, { nome: "ovo" }] }).itens.length, 1);
-});
 
 console.log(`\n${ok} testes do site passaram`);
 process.exit(process.exitCode || 0);
