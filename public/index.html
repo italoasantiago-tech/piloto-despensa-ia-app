@@ -70,12 +70,22 @@ header.topo>div:first-child{min-width:0}
   h1{font-size:21px}
   .sub{font-size:14px}
 }
+.plano-dia h3{margin:0 0 6px;font-size:17px}
+.plano-slot{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+.plano-slot:first-of-type{border-top:0}
+.plano-slot .ref{font-size:13px;color:var(--muted);padding-top:8px}
+.plano-slot .nome{background:none;border:0;text-align:left;padding:6px 0;font-weight:600;min-height:40px;color:var(--ink)}
+.plano-slot .acoes{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
+.plano-slot .acoes button{min-height:36px;padding:4px 12px;font-size:14px}
+.plano-slot .detalhe{grid-column:1/-1}
+.plano-tot{font-size:13px;color:var(--muted);margin:6px 0 0}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-size:15px}
 .app{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 body[data-aba=despensa] #colDir{display:none}
 body:not([data-aba=despensa]) #colEsq{display:none}
 #colEsq,#colDir{display:flex;flex-direction:column;gap:16px;min-width:0}
 section.pane{display:none;flex-direction:column;gap:14px;background:none;border:0;padding:0;border-radius:0}
-body[data-aba=sugestoes] section#paneSug,body[data-aba=favoritos] section#paneFav,body[data-aba=receitas] section#paneRec{display:flex}
+body[data-aba=plano] section#panePlano,body[data-aba=sugestoes] section#paneSug,body[data-aba=favoritos] section#paneFav,body[data-aba=receitas] section#paneRec{display:flex}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px}
 .linha-add{flex-wrap:nowrap}
@@ -303,28 +313,6 @@ input.inv,select.inv{border-color:var(--warn)}
       <button type="button" class="primary" id="btnLer">Adicionar à despensa</button>
     </div>
     <div class="status" id="stLer" role="status" aria-live="polite"></div>
-    <details id="notaBox" hidden>
-      <summary class="lbl" style="cursor:pointer">Importar compra da nota fiscal</summary>
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
-        <p class="hint">O site da Fazenda não deixa o app abrir a nota sozinho. Então: 1) escaneie o QR Code da nota ou cole o link; 2) abra a nota e copie o texto da página (segure o dedo no texto, "Selecionar tudo", "Copiar"); 3) volte aqui e toque em "Colar e importar". Só os alimentos entram, o CPF é descartado e a nota não é guardada.</p>
-        <div class="row linha-add">
-          <button type="button" class="icone" id="btnScanNota" hidden aria-label="Escanear o QR Code da nota" title="Escanear o QR Code"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
-          <input type="text" id="linkNota" maxlength="600" placeholder="Link do QR Code (opcional)" aria-label="Link da nota fiscal" style="flex:1">
-        </div>
-        <video id="videoNota" playsinline muted hidden style="width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover"></video>
-        <button type="button" id="lampNota" hidden>Lanterna</button>
-        <a id="abreNota" class="btn" target="_blank" rel="noopener noreferrer" hidden>Abrir a nota no navegador</a>
-        <button type="button" class="primary" id="btnColaClip">Colar e importar</button>
-        <div class="status" id="stNota" role="status" aria-live="polite"></div>
-        <details><summary class="hint" style="cursor:pointer">Não consegui colar automaticamente</summary>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-            <textarea id="textoNota" maxlength="100000" placeholder="Cole aqui o texto da página da nota" aria-label="Texto da página da nota"></textarea>
-            <button type="button" id="btnImportaTexto">Importar texto colado</button>
-          </div>
-        </details>
-        <div id="resNota" style="display:flex;flex-direction:column;gap:10px"></div>
-      </div>
-    </details>
     <div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <span class="lbl" style="margin:0">Sua despensa <span class="sub" id="contaItens"></span></span>
@@ -362,7 +350,8 @@ input.inv,select.inv{border-color:var(--warn)}
 
   <nav class="abas" role="tablist" aria-label="Seções">
     <button type="button" class="aba" role="tab" data-aba="despensa" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2.2 1.3-3 3.8-3 7h3v11"/></svg><span>Montar</span></button>
-    <button type="button" class="aba" role="tab" data-aba="sugestoes" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg><span>Sugestões</span></button>
+    <button type="button" class="aba" role="tab" data-aba="sugestoes" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg><span>Express</span></button>
+    <button type="button" class="aba" role="tab" data-aba="plano" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planejar</span></button>
     <button type="button" class="aba" role="tab" data-aba="receitas" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V21h16"/></svg><span>Receitas</span></button>
     <button type="button" class="aba" role="tab" data-aba="favoritos" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoritos</span> <span class="n" id="contFav">0</span></button>
     <button type="button" class="aba" id="abaProduto" role="tab" data-aba="produto" aria-selected="false" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M21 6v12"/></svg><span>Produtos</span></button>
@@ -392,6 +381,15 @@ input.inv,select.inv{border-color:var(--warn)}
       <p class="hint vazio" id="semFiltro" hidden>Nenhuma receita desta origem nesta busca.</p>
       <p class="hint vazio" id="semSug">Suas sugestões aparecem aqui. Adicione itens à despensa e toque em Sugerir refeições.</p>
     </section>
+    <section class="pane" id="panePlano" aria-label="Planejamento da semana">
+      <div class="box">
+        <p class="hint">Monte a semana sem se limitar ao que tem em casa. Troque os pratos de que não gostar e gere a lista de compras.</p>
+        <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
+        <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
+        <div class="status" id="stPlano" role="status" aria-live="polite"></div>
+      </div>
+      <div class="cards" id="planoDias"></div>
+    </section>
     <section class="pane" id="paneFav" aria-label="Favoritos">
       <div class="cards" id="favLista"></div>
     </section>
@@ -419,6 +417,8 @@ input.inv,select.inv{border-color:var(--warn)}
 const $ = (s) => document.querySelector(s);
 
 const EQUIP = ["Fogão","Airfryer","Micro-ondas","Forno","Panela de pressão","Liquidificador"];
+const SLOTS = ["Café da manhã","Almoço","Lanche","Jantar"];
+const DIAS_SEM = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
 const REFEICOES = ["Café da manhã","Almoço","Lanche","Jantar","Ceia"];
 const OBJETIVOS = ["Emagrecer","Ganhar massa muscular","Definir o corpo","Manter o peso","Comer mais saudável"];
 const NIVEIS = [
@@ -434,6 +434,7 @@ const defaults = () => ({
   compras:[],
   prefs:{curtidas:[], rejeitadas:{}, favoritos:[]},
   minhas:[],
+  plano:{dias:[], desp:true},
   pedido:{refeicao:"Almoço",nivel:"Variado"},
   v:3
 });
@@ -798,6 +799,13 @@ function sanear(salvo){
     d.prefs.favoritos.push(ia ? {k:f.k.slice(0,80), r:ia} : {k:f.k.slice(0,80)});
   }
   d.minhas = lista(salvo.minhas, LIM.minhas).map(validarReceita2).filter(Boolean);
+  const spl = (salvo.plano && typeof salvo.plano==="object") ? salvo.plano : {};
+  d.plano.desp = spl.desp!==false;
+  d.plano.dias = lista(spl.dias, 7).map(dia => {
+    const o = {};
+    for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true} : {k:null, lock:false}; }
+    return o;
+  });
   const sd = (salvo.pedido && typeof salvo.pedido==="object") ? salvo.pedido : {};
   if (REFEICOES.includes(sd.refeicao)) d.pedido.refeicao = sd.refeicao;
   if (NIVEIS.some(n => n.id===sd.nivel)) d.pedido.nivel = sd.nivel;
@@ -821,6 +829,7 @@ function aplicarCarga(){
   montarEscolha("refChips", REFEICOES, "refeicao"); montarNiveis(); preencherPerfil(); renderDespensa(); renderCompras(); atualizaContaFav();
   if (aba==="favoritos") mostrarFavoritos();
   if (aba==="receitas") renderCatalogo();
+  if (aba==="plano") renderPlano();
 }
 
 /* ---------- perfil ---------- */
@@ -1182,6 +1191,92 @@ function acoes(r, ia, aoDesfavoritar){
 function atualizaContaFav(){
   const b = $("#contFav"); if (b){ b.textContent = state.prefs.favoritos.length; b.toggleAttribute("data-zero", !state.prefs.favoritos.length); }
 }
+
+/* ---------- planejamento da semana (sem IA: usa as receitas do catálogo) ---------- */
+const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|beijinho|doce de/i;
+const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
+const recPorChave = k => biblioteca().find(r => "L"+r.id===k) || null;
+function poolSlot(ref){
+  const principal = ref==="Almoço" || ref==="Jantar";
+  return biblioteca().filter(r => {
+    const refs = r.ref || [];
+    if (!(principal ? refs.some(x => ["Almoço","Jantar","Marmita (lote)"].includes(x)) : refs.includes(ref))) return false;
+    if (ref!=="Lanche" && (/^Doces/.test(r.fonte||"") || DOCE.test(r.nome))) return false;
+    if (principal && LADO.test(r.nome)) return false;
+    return !rejeitadaAtiva("L"+r.id);
+  });
+}
+function escolhePlano(ref, usados){
+  const pool = poolSlot(ref); if (!pool.length) return null;
+  const cur = new Set(state.prefs.curtidas), fav = new Set(state.prefs.favoritos.map(f => f.k));
+  const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  let melhor = null, nota = -1e9;
+  for (const r of pool){
+    const k = "L"+r.id; let n = Math.random()*3 - (usados.get(k)||0)*10;
+    if (cur.has(k)) n += 2; if (fav.has(k)) n += 3;
+    if (state.plano.desp && dp.size){ const e = essenciais(r); if (e.length) n += 4 * e.filter(i => combinaItem(i, dp)).length / e.length; }
+    if (n > nota){ nota = n; melhor = r; }
+  }
+  return melhor ? "L"+melhor.id : null;
+}
+function usadosNoPlano(exceto){
+  const u = new Map();
+  state.plano.dias.forEach((d, di) => SLOTS.forEach(ref => { const x = d[ref]; if (x.k && !(exceto && exceto[0]===di && exceto[1]===ref)) u.set(x.k, (u.get(x.k)||0)+1); }));
+  return u;
+}
+function montarSemana(){
+  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, {k:null, lock:false}])));
+  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock) d[ref].k = null; }));
+  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock) d[ref].k = escolhePlano(ref, usadosNoPlano()); }));
+  salvar(); renderPlano();
+}
+function trocaSlot(di, ref){
+  const x = state.plano.dias[di][ref], antes = x.k, u = usadosNoPlano([di, ref]);
+  if (antes) u.set(antes, (u.get(antes)||0)+5);
+  x.k = escolhePlano(ref, u) || antes; salvar(); renderPlano();
+}
+const planoAbertos = new Set();
+function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
+function renderPlano(){
+  const box = $("#planoDias"); box.textContent = "";
+  $("#planDesp").checked = state.plano.desp;
+  if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar café, almoço, lanche e jantar dos 7 dias.")); return; }
+  state.plano.dias.forEach((d, di) => {
+    const card = h("article",{class:"recipe plano-dia"}, h("h3",{}, DIAS_SEM[di]));
+    let kc = 0, nk = 0;
+    SLOTS.forEach(ref => {
+      const x = d[ref], r = x.k ? recPorChave(x.k) : null, ch = di+"|"+ref;
+      const k = kcalPorcao(r); if (k){ kc += k; nk++; }
+      const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref==="Café da manhã" ? "Café" : ref));
+      if (!r){ slot.append(h("span",{class:"hint"}, x.k ? "Receita não encontrada. Toque em Trocar." : "Sem receita para esta refeição."));
+        slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"))); card.append(slot); return; }
+      slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }}, r.nome + (k ? " · "+vir(k)+" kcal" : "")));
+      slot.append(h("div",{class:"acoes"},
+        h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"),
+        h("button",{type:"button","aria-pressed":x.lock?"true":"false",onclick:() => { x.lock = !x.lock; salvar(); renderPlano(); }}, x.lock ? "Fixado" : "Fixar")));
+      if (planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, cardVerificada(r, [], "", null, [])));
+      card.append(slot);
+    });
+    if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias conhecidas: "+vir(Math.round(kc))+" kcal ("+nk+" de 4 pratos têm esse dado)."));
+    box.append(card);
+  });
+}
+function listaDaSemana(){
+  const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  const vistos = new Set(), falta = [];
+  state.plano.dias.forEach(d => SLOTS.forEach(ref => {
+    const r = d[ref].k && recPorChave(d[ref].k); if (!r || vistos.has(r.id)) return; vistos.add(r.id);
+    essenciais(r).filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i));
+  }));
+  return falta;
+}
+$("#btnPlanGerar").addEventListener("click", () => { montarSemana(); setStatus($("#stPlano"), "Semana montada. Toque num prato para ver a receita."); });
+$("#planDesp").addEventListener("change", e => { state.plano.desp = e.target.checked; salvar(); });
+$("#btnPlanLista").addEventListener("click", () => {
+  if (state.plano.dias.length!==7){ setStatus($("#stPlano"), "Monte a semana primeiro.", true); return; }
+  const n = addCompras(listaDaSemana());
+  setStatus($("#stPlano"), n ? n+(n===1?" item adicionado":" itens adicionados")+" à lista de compras, sem o que você já tem." : "Nada novo para comprar: você já tem tudo, ou os itens já estão na lista.");
+});
 function irParaAba(nome){
   const desk = window.matchMedia("(min-width:900px)").matches;
   if (desk && nome==="despensa") nome = "sugestoes";
@@ -1189,6 +1284,7 @@ function irParaAba(nome){
   document.querySelectorAll(".aba").forEach(b => b.setAttribute("aria-selected", b.dataset.aba===nome));
   if (nome==="favoritos") mostrarFavoritos();
   if (nome==="receitas") renderCatalogo();
+  if (nome==="plano") renderPlano();
 }
 document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => { if (b.dataset.aba==="produto"){ abreProd(); return; } irParaAba(b.dataset.aba); window.scrollTo({top:0}); }));
 window.matchMedia("(min-width:900px)").addEventListener("change", () => irParaAba(aba));
@@ -1199,7 +1295,7 @@ const dlgPr = $("#prodCard");
 const COR_NS = {a:"#038141", b:"#85bb2f", c:"#d9a600", d:"#ee8100", e:"#e63e11"};
 const NOVA_TXT = {1:["#038141","In natura ou minimamente processado"], 2:["#85a21f","Ingrediente culinário"], 3:["#ee8100","Processado"], 4:["#e63e11","Ultraprocessado"]};
 let streamScan = null, timerScan = null, lanterna = false;
-const CAMS = {prod:{v:"#video", lamp:"#btnLanterna"}, nota:{v:"#videoNota", lamp:"#lampNota"}};
+const CAMS = {prod:{v:"#video", lamp:"#btnLanterna"}};
 let camCtx = CAMS.prod;
 function paraScan(){
   clearTimeout(timerScan); timerScan = null;
@@ -1298,55 +1394,6 @@ async function iniciaCamera(ctx, formats, st, dica, aoLer, falhaTxt){
 $("#btnScan").addEventListener("click", () => iniciaCamera(CAMS.prod, ["ean_13","ean_8","upc_a","upc_e"], $("#stProd"),
   "Aponte para o código de barras, a uns 15 cm, com boa luz. Toque na imagem para focar.",
   c => { $("#codBarras").value = c; consultaProduto(c); }, "Digite o número do código."));
-
-/* ---------- importar compra pela nota fiscal (só no site) ---------- */
-const linkDaNota = t => { const m = String(t||"").match(/https?:\/\/[^\s"'<>]+/i); return m ? m[0] : ""; };
-function mostraNota(r){
-  const box = $("#resNota"); box.textContent = "";
-  const itens = Array.isArray(r && r.itens) ? r.itens : [];
-  if (!itens.length){ box.append(h("p",{class:"hint"}, "Não encontrei alimentos nessa nota.")); return; }
-  const marcas = [];
-  const ul = h("ul",{class:"lc"}, itens.map(it => {
-    const cb = h("input",{type:"checkbox","aria-label":"Adicionar "+it.nome}); cb.checked = true; marcas.push([cb,it]);
-    return h("li",{}, h("label",{}, cb, h("span",{}, it.nome+(it.quantidade ? " ("+it.quantidade+")" : ""))));
-  }));
-  const add = h("button",{type:"button",class:"primary",onclick:() => {
-    const sel = marcas.filter(([c]) => c.checked).map(([,it]) => ({nome:it.nome, quantidade:it.quantidade}));
-    if (!sel.length){ setStatus($("#stNota"),"Marque ao menos um item.",true); return; }
-    mesclar(sel); box.textContent = "";
-    setStatus($("#stNota"), sel.length+(sel.length===1?" item foi":" itens foram")+" para a despensa.");
-  }}, "Adicionar marcados à despensa");
-  box.append(h("p",{class:"hint"}, [r.mercado, r.data].filter(Boolean).join(" · ") || "Itens da nota"), ul, add);
-}
-async function importaNota(texto){
-  const st = $("#stNota"); $("#resNota").textContent = "";
-  texto = String(texto||"");
-  if (texto.trim().length < 100){ setStatus(st,"Ainda não há texto da nota. Abra a nota, copie o texto da página e volte.",true); return; }
-  const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
-  const botoes = [$("#btnColaClip"), $("#btnImportaTexto")]; botoes.forEach(b => b.disabled = true);
-  setStatus(st,"Lendo a nota e separando os alimentos… pode levar uns segundos.",false,true);
-  try {
-    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify({texto:texto.slice(0,100000)}), signal: AbortSignal.timeout(100000)});
-    const j = await r.json().catch(() => ({}));
-    if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
-    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); return; }
-    mostraNota(j); setStatus(st,""); $("#textoNota").value = "";
-  } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
-  finally { botoes.forEach(b => b.disabled = false); }
-}
-function atualizaAbreNota(){
-  const url = linkDaNota($("#linkNota").value), a = $("#abreNota");
-  const ok = /^https:\/\/[^\s]+\.gov\.br\//i.test(url);
-  a.hidden = !ok; if (ok) a.href = url;
-}
-$("#linkNota").addEventListener("input", atualizaAbreNota);
-$("#btnColaClip").addEventListener("click", async () => {
-  try { const t = await navigator.clipboard.readText(); $("#textoNota").value = t; importaNota(t); }
-  catch(_){ setStatus($("#stNota"),"Não consegui ler o que você copiou. Abra \"Não consegui colar automaticamente\" e cole no campo.",true); }
-});
-$("#btnImportaTexto").addEventListener("click", () => importaNota($("#textoNota").value));
-$("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; atualizaAbreNota(); setStatus($("#stNota"), $("#abreNota").hidden ? "Esse QR Code não parece ser de uma nota fiscal." : "QR lido. Toque em \"Abrir a nota no navegador\", copie o texto da página e volte aqui.", $("#abreNota").hidden); }, "Cole o link do QR Code."));
-$("#despCard").addEventListener("close", paraScan);
 
 /* ---------- lista de compras ---------- */
 function addCompras(nomes){
@@ -1933,8 +1980,8 @@ irParaAba("despensa");
   if (MODO_WEB){
     sample = criarSampleWeb();
     dict = criarDitadoWeb(); if (dict) ligarVoz();
-    $("#abaProduto").hidden = false; $("#notaBox").hidden = false;
-    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("#btnScan").hidden = false; $("#btnScanNota").hidden = false; }
+    $("#abaProduto").hidden = false;
+    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("#btnScan").hidden = false;
     $("#privacidade").hidden = false;
     await carregar(); aplicarCarga();
     if (!lerCodigo()) pedirCodigo();
