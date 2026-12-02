@@ -70,6 +70,12 @@ header.topo>div:first-child{min-width:0}
   h1{font-size:21px}
   .sub{font-size:14px}
 }
+.cfg-plano{display:flex;flex-direction:column;gap:8px}
+.cfg-linha{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.cfg-linha label{display:flex;gap:10px;align-items:center;font-weight:600;min-height:40px}
+.cfg-linha input[type=checkbox]{width:20px;height:20px}
+.cfg-linha select{min-height:40px;font-size:14px;padding:6px 8px}
+.cfg-linha.off{opacity:.6}
 .plano-dia h3{margin:0 0 6px;font-size:17px}
 .plano-slot{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
 .plano-slot:first-of-type{border-top:0}
@@ -385,7 +391,8 @@ input.inv,select.inv{border-color:var(--warn)}
     </section>
     <section class="pane" id="panePlano" aria-label="Planejamento da semana">
       <div class="box">
-        <p class="hint">Monte a semana sem se limitar ao que tem em casa. Troque os pratos de que não gostar e gere a lista de compras.</p>
+        <p class="hint">Escolha quais refeições entram e o nível de cada uma. A semana não se limita ao que tem em casa.</p>
+        <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e nível de cada uma"></div>
         <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
         <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
         <div class="status" id="stPlano" role="status" aria-live="polite"></div>
@@ -430,13 +437,15 @@ const NIVEIS = [
   {id:"Variado", dica:"Variado: uma receita simples, uma média e uma complexa, para você escolher conforme o ânimo."}
 ];
 
+const NIVEIS_PLANO = [["","Qualquer nível"],["Simples","Simples"],["Médio","Médio"],["Complexo","Elaborado"]];
+function cfgPadrao(){ return {"Café da manhã":{on:true,nivel:""},"Almoço":{on:true,nivel:""},"Lanche":{on:true,nivel:""},"Jantar":{on:true,nivel:""}}; }
 const defaults = () => ({
   perfil:{sexo:"",idade:"",altura:"",peso:"",objetivos:[],restr:"",nao:"",kcal:"",prot:"",equip:["Fogão"]},
   despensa:[],
   compras:[],
   prefs:{curtidas:[], rejeitadas:{}, favoritos:[]},
   minhas:[],
-  plano:{dias:[], desp:true},
+  plano:{dias:[], desp:true, cfg:cfgPadrao()},
   pedido:{refeicao:"Almoço",nivel:"Variado"},
   v:3
 });
@@ -803,6 +812,7 @@ function sanear(salvo){
   d.minhas = lista(salvo.minhas, LIM.minhas).map(validarReceita2).filter(Boolean);
   const spl = (salvo.plano && typeof salvo.plano==="object") ? salvo.plano : {};
   d.plano.desp = spl.desp!==false;
+  for (const ref of SLOTS){ const c = spl.cfg && spl.cfg[ref]; if (c && typeof c==="object"){ d.plano.cfg[ref].on = c.on!==false; if (NIVEIS_PLANO.some(n => n[0]===c.nivel)) d.plano.cfg[ref].nivel = c.nivel; } }
   d.plano.dias = lista(spl.dias, 7).map(dia => {
     const o = {};
     for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true, c:lista(x.c, 6).filter(y => y && compInfo(ref, y.g, y.n)).map(y => ({g:y.g, n:y.n}))} : {k:null, lock:false, c:[]}; }
@@ -1225,8 +1235,13 @@ function poolSlot(ref){
     return !rejeitadaAtiva("L"+r.id);
   });
 }
+const slotsAtivos = () => SLOTS.filter(r => state.plano.cfg[r].on);
+function poolNivel(ref){
+  const pool = poolSlot(ref), nv = state.plano.cfg[ref].nivel, so = nv ? pool.filter(r => r.nivel===nv) : pool;
+  return so.length ? so : pool;
+}
 function escolhePlano(ref, usados){
-  const pool = poolSlot(ref); if (!pool.length) return null;
+  const pool = poolNivel(ref); if (!pool.length) return null;
   const cur = new Set(state.prefs.curtidas), fav = new Set(state.prefs.favoritos.map(f => f.k));
   const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
   let melhor = null, nota = -1e9;
@@ -1240,13 +1255,13 @@ function escolhePlano(ref, usados){
 }
 function usadosNoPlano(exceto){
   const u = new Map();
-  state.plano.dias.forEach((d, di) => SLOTS.forEach(ref => { const x = d[ref]; if (x.k && !(exceto && exceto[0]===di && exceto[1]===ref)) u.set(x.k, (u.get(x.k)||0)+1); }));
+  state.plano.dias.forEach((d, di) => slotsAtivos().forEach(ref => { const x = d[ref]; if (x.k && !(exceto && exceto[0]===di && exceto[1]===ref)) u.set(x.k, (u.get(x.k)||0)+1); }));
   return u;
 }
 function montarSemana(){
   if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, {k:null, lock:false, c:[]}])));
-  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock) d[ref].k = null; }));
-  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } }));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock) d[ref].k = null; }));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } }));
   salvar(); renderPlano();
 }
 function trocaSlot(di, ref){
@@ -1256,14 +1271,27 @@ function trocaSlot(di, ref){
 }
 const planoAbertos = new Set();
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
+function montaCfgPlano(){
+  const g = $("#planCfg"); g.textContent = "";
+  for (const ref of SLOTS){
+    const c = state.plano.cfg[ref], id = "pc-"+SLOTS.indexOf(ref);
+    const cb = h("input",{type:"checkbox",id,"aria-label":"Incluir "+ref}); cb.checked = c.on;
+    const sel = h("select",{"aria-label":"Nível de "+ref}, NIVEIS_PLANO.map(([v,t]) => h("option",{value:v}, t))); sel.value = c.nivel; sel.disabled = !c.on;
+    cb.addEventListener("change", () => { c.on = cb.checked; sel.disabled = !c.on;
+      if (c.on && state.plano.dias.length===7) state.plano.dias.forEach(d => { if (!d[ref].k){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } });
+      salvar(); renderPlano(); });
+    sel.addEventListener("change", () => { c.nivel = sel.value; salvar(); setStatus($("#stPlano"), "Nível salvo. Toque em Montar a semana para aplicar (pratos fixados não mudam)."); });
+    g.append(h("div",{class:"cfg-linha"+(c.on?"":" off")}, h("label",{for:id}, cb, h("span",{}, ref)), sel));
+  }
+}
 function renderPlano(){
   const box = $("#planoDias"); box.textContent = "";
-  $("#planDesp").checked = state.plano.desp;
+  $("#planDesp").checked = state.plano.desp; montaCfgPlano();
   if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar café, almoço, lanche e jantar dos 7 dias.")); return; }
   state.plano.dias.forEach((d, di) => {
     const card = h("article",{class:"recipe plano-dia"}, h("h3",{}, DIAS_SEM[di]));
     let kc = 0, nk = 0;
-    SLOTS.forEach(ref => {
+    slotsAtivos().forEach(ref => {
       const x = d[ref], r = x.k ? recPorChave(x.k) : null, ch = di+"|"+ref;
       const k = kcalPorcao(r); if (k){ kc += k; nk++; }
       const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref==="Café da manhã" ? "Café" : ref));
@@ -1278,18 +1306,18 @@ function renderPlano(){
       if (planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, cardVerificada(r, [], "", null, [])));
       card.append(slot);
     });
-    if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias conhecidas: "+vir(Math.round(kc))+" kcal ("+nk+" de 4 pratos têm esse dado)."));
+    if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias conhecidas: "+vir(Math.round(kc))+" kcal ("+nk+" de "+slotsAtivos().length+" pratos têm esse dado)."));
     box.append(card);
   });
 }
 function listaDaSemana(){
   const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
   const vistos = new Set(), falta = [];
-  state.plano.dias.forEach(d => SLOTS.forEach(ref => {
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => {
     const r = d[ref].k && recPorChave(d[ref].k); if (!r || vistos.has(r.id)) return; vistos.add(r.id);
     essenciais(r).filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i));
   }));
-  state.plano.dias.forEach(d => SLOTS.forEach(ref => (d[ref].c||[]).forEach(cp => { const inf = compInfo(ref, cp.g, cp.n); if (inf) inf.i.filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i)); })));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => (d[ref].c||[]).forEach(cp => { const inf = compInfo(ref, cp.g, cp.n); if (inf) inf.i.filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i)); })));
   return falta;
 }
 $("#btnPlanGerar").addEventListener("click", () => { montarSemana(); setStatus($("#stPlano"), "Semana montada. Toque num prato para ver a receita."); });
