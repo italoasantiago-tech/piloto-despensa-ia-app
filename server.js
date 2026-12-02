@@ -2,7 +2,7 @@
 import express from "express";
 import * as store from "./store.js";
 import { tratarMensagem, enfileirar } from "./bot.js";
-import { montarWeb } from "./web.js";
+import { montarWeb, tratarErros } from "./web.js";
 import { assinaturaValida, criarFiltro, enviarTexto, enviarBotoes, marcarComoLida } from "./whatsapp.js";
 
 // Dois modos, que podem funcionar juntos:
@@ -24,7 +24,7 @@ const mascarar = (n) => String(n).replace(/\d(?=\d{4})/g, "*");
 
 const app = express();
 app.set("trust proxy", 1); // o Railway fica na frente; assim o endereço de quem acessa é o real
-app.use(express.json({ verify: (req, _res, buf) => { req.corpoBruto = buf; } }));
+app.use(express.json({ limit: "64kb", verify: (req, _res, buf) => { req.corpoBruto = buf; } }));
 
 const siteAtivo = montarWeb(app);
 if (!siteAtivo && !zapAtivo) {
@@ -87,6 +87,8 @@ app.get("/admin/assinar", async (req, res) => {
   }
 });
 }
+
+tratarErros(app); // por último: erros viram respostas curtas, sem caminhos de arquivo
 
 if (zapAtivo) await store.iniciar();
 const porta = process.env.PORT || 3000;

@@ -1,7 +1,7 @@
 // Testes do site (sem internet e sem gastar IA de verdade): node test-web.js
 import assert from "node:assert/strict";
 import express from "express";
-import { montarWeb, limparProduto } from "./web.js";
+import { montarWeb, limparProduto, tratarErros } from "./web.js";
 
 let ok = 0;
 const teste = async (nome, fn) => { try { await fn(); ok++; console.log("ok  -", nome); } catch (e) { console.error("FALHOU -", nome, "\n", e.message); process.exitCode = 1; } };
@@ -10,7 +10,7 @@ function subir(opcoes = {}) {
   const chamadas = [];
   const app = express();
   app.set("trust proxy", 1);
-  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", ...(opcoes.buscador ? { buscador: opcoes.buscador } : {}), chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
+  const ligado = montarWeb(app, { codigos: "ana-1234,beto-5678", espera: 0, ...(opcoes.buscador ? { buscador: opcoes.buscador } : {}), chamador: async (p) => { chamadas.push(p); if (opcoes.erro) throw Object.assign(new Error("chave sk-ant-SEGREDO inválida"), { status: 401 }); return { text: '{"ok":1}', uso: { input_tokens: 10, output_tokens: 5 } }; }, ...opcoes });
   return new Promise((res) => { const srv = app.listen(0, () => res({ ligado, chamadas, base: "http://127.0.0.1:" + srv.address().port, fechar: () => srv.close() })); });
 }
 const ia = (base, corpo, codigo, extra = {}) => fetch(base + "/api/ia", { method: "POST", headers: { "content-type": "application/json", ...(codigo ? { "x-codigo": codigo } : {}), ...extra }, body: JSON.stringify(corpo) });
@@ -60,8 +60,8 @@ await teste("limite por hora de cada código", async () => {
   s.fechar();
 });
 
-await teste("limite diário geral", async () => {
-  const s = await subir({ limiteDia: 1 });
+await teste("limite diário geral (teto para todos os códigos juntos)", async () => {
+  const s = await subir({ limiteDiaTotal: 1 });
   assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 200);
   const r = await ia(s.base, { prompt: "a" }, "beto-5678");
   assert.equal(r.status, 429); assert.match((await r.json()).msg, /hoje/); s.fechar();
@@ -74,12 +74,50 @@ await teste("o limite volta depois de uma hora", async () => {
   t += 3_700_000; assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 200); s.fechar();
 });
 
-await teste("tentativas de código errado são bloqueadas depois de 20", async () => {
+await teste("tentativas de código errado são bloqueadas depois de 20, mas quem tem o código certo continua entrando", async () => {
   const s = await subir(); let ultimo = 0;
   for (let i = 0; i < 22; i++) { const r = await fetch(s.base + "/api/entrar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo: "x" + i }) }); ultimo = r.status; }
   assert.equal(ultimo, 429);
-  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 429); // vale também para a IA, no mesmo endereço
+  assert.equal((await ia(s.base, { prompt: "a" }, "chute-errado")).status, 429); // quem erra continua barrado, na IA também
+  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 200); // o dono do código não fica de fora por culpa de outro
+  const e = await fetch(s.base + "/api/entrar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo: "ana-1234" }) });
+  assert.equal(e.status, 200);
   s.fechar();
+});
+
+await teste("erros no total (todos os endereços) também barram os chutes", async () => {
+  const s = await subir();
+  const chutar = (ip, n) => fetch(s.base + "/api/entrar", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: JSON.stringify({ codigo: "z" + n }) });
+  let ultimo = 0;
+  for (let i = 0; i < 210; i++) ultimo = (await chutar("10.0." + Math.floor(i / 10) + "." + (i % 10), i)).status;
+  assert.equal(ultimo, 429); s.fechar();
+});
+
+await teste("limite do dia é por código, com teto para todos juntos", async () => {
+  const s = await subir({ limiteDia: 1, limiteDiaTotal: 3 });
+  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 200);
+  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 429); // a Ana gastou o dela
+  assert.equal((await ia(s.base, { prompt: "a" }, "beto-5678")).status, 200); // o Beto não foi afetado
+  s.fechar();
+});
+
+await teste("chamada de IA que falha não gasta o limite", async () => {
+  const s = await subir({ limiteDia: 1, limiteHora: 1, erro: true });
+  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 502);
+  assert.equal((await ia(s.base, { prompt: "a" }, "ana-1234")).status, 502); // continua tentando, não virou 429
+  s.fechar();
+});
+
+await teste("pedido quebrado ou grande demais volta como erro curto, sem caminhos nem pilha de erro", async () => {
+  const app = express(); app.set("trust proxy", 1); app.use(express.json({ limit: "64kb" }));
+  montarWeb(app, { codigos: "ana-1234", espera: 0, chamador: async () => ({ text: "{}" }) }); tratarErros(app);
+  const srv = await new Promise((res) => { const x = app.listen(0, () => res(x)); }); const base = "http://127.0.0.1:" + srv.address().port;
+  const h = { "content-type": "application/json", "x-codigo": "ana-1234" };
+  const a = await fetch(base + "/api/ia", { method: "POST", headers: h, body: "{prompt:" }); const ta = await a.text();
+  assert.equal(a.status, 400); assert.deepEqual(JSON.parse(ta), { erro: "pedido" }); assert.ok(!/node_modules|\.js|SyntaxError/.test(ta));
+  const b = await fetch(base + "/api/ia", { method: "POST", headers: h, body: JSON.stringify({ prompt: "a".repeat(70_000) }) }); const tb = await b.text();
+  assert.equal(b.status, 413); assert.deepEqual(JSON.parse(tb), { erro: "grande" });
+  srv.close();
 });
 
 await teste("/api/entrar aceita o código certo", async () => {

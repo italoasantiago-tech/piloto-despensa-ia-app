@@ -52,7 +52,9 @@ export function montarWeb(app, opcoes = {}) {
   const {
     codigos = process.env.CODIGOS_ACESSO,
     limiteHora = Number(process.env.LIMITE_HORA) || 60,
-    limiteDia = Number(process.env.LIMITE_DIA) || 800,
+    limiteDia = Number(process.env.LIMITE_DIA) || 300, // por código
+    limiteDiaTotal = Number(process.env.LIMITE_DIA_TOTAL) || 800, // todos os códigos juntos
+    espera = 1000, // atraso (ms) em tentativas erradas depois do bloqueio
     agora = () => Date.now(),
     chamador = null,
     buscador = null
@@ -83,6 +85,7 @@ export function montarWeb(app, opcoes = {}) {
     return v.length;
   };
   const registrar = (chave) => { const v = usos.get(chave) || []; v.push(agora()); usos.set(chave, v); };
+  const desfazer = (...chaves) => { for (const c of chaves) { const v = usos.get(c); if (v && v.length) v.pop(); } }; // chamada que falhou não gasta o limite
   setInterval(() => { const t = agora(); for (const [k, v] of usos) if (!v.some((x) => t - x < DIA)) usos.delete(k); }, 10 * 60_000).unref();
 
   let cliente = null;
@@ -123,28 +126,40 @@ export function montarWeb(app, opcoes = {}) {
 
   const json = express.json({ limit: "64kb" });
   const MAX_FALHAS = 20; // tentativas de código errado por hora, por endereço
+  const MAX_FALHAS_TODOS = 200; // idem, somando todos os endereços
 
-  app.post("/api/entrar", json, (req, res) => {
-    const ip = req.ip;
-    if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
-    if (acharCodigo(req.body?.codigo) < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
+  // Confere o código. Quem tem o código certo nunca fica de fora por causa dos erros de outra pessoa no mesmo endereço;
+  // quem erra demais é barrado (429) e ainda espera um pouco antes da resposta. Devolve o número do código ou -1 (já respondeu).
+  const conferir = async (res, ip, recebido) => {
+    const idx = acharCodigo(recebido);
+    if (idx >= 0) return idx;
+    const barrado = contar("falha:" + ip, HORA) >= MAX_FALHAS || contar("falha:todos", HORA) >= MAX_FALHAS_TODOS;
+    registrar("falha:" + ip); registrar("falha:todos");
+    if (barrado) {
+      await new Promise((r) => setTimeout(r, espera));
+      res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
+    } else res.status(401).json({ erro: "codigo" });
+    return -1;
+  };
+
+  app.post("/api/entrar", json, async (req, res) => {
+    if (await conferir(res, req.ip, req.body?.codigo) < 0) return;
     res.json({ ok: true });
   });
 
   app.post("/api/ia", json, async (req, res) => {
     const ip = req.ip;
-    if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
-    const idx = acharCodigo(req.get("x-codigo"));
-    if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
+    const idx = await conferir(res, ip, req.get("x-codigo"));
+    if (idx < 0) return;
 
     const prompt = req.body?.prompt;
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > MAX_PROMPT) return res.status(400).json({ erro: "pedido" });
     const tier = Object.hasOwn(MODELOS, req.body?.tier) ? req.body.tier : "default";
 
-    if (contar("dia", DIA) >= limiteDia) return res.status(429).json({ erro: "limite", msg: "O limite de uso de hoje foi atingido. Volte amanhã." });
+    if (contar("dia", DIA) >= limiteDiaTotal || contar("dia:" + idx, DIA) >= limiteDia) return res.status(429).json({ erro: "limite", msg: "O limite de uso de hoje foi atingido. Volte amanhã." });
     if (contar("c:" + idx, HORA) >= limiteHora || contar("i:" + ip, HORA) >= limiteHora * 2)
       return res.status(429).json({ erro: "limite", msg: "Você atingiu o limite de uso por hora. Tente de novo mais tarde." });
-    registrar("dia"); registrar("c:" + idx); registrar("i:" + ip);
+    registrar("dia"); registrar("dia:" + idx); registrar("c:" + idx); registrar("i:" + ip);
 
     const t0 = agora();
     try {
@@ -161,15 +176,15 @@ export function montarWeb(app, opcoes = {}) {
       res.json({ text: String(r.text ?? "") });
     } catch (e) {
       console.error(`IA ${tier} código#${idx + 1} falhou: HTTP ${e?.status || "?"} ${e?.name || ""} ${String(e?.error?.error?.message || e?.message || "").slice(0, 200)}`);
+      desfazer("dia", "dia:" + idx, "c:" + idx, "i:" + ip);
       res.status(502).json({ erro: "ia" });
     }
   });
 
   app.get("/api/produto/:codigo", async (req, res) => {
     const ip = req.ip;
-    if (contar("falha:" + ip, HORA) >= MAX_FALHAS) return res.status(429).json({ erro: "limite", msg: "Muitas tentativas. Espere um pouco." });
-    const idx = acharCodigo(req.get("x-codigo"));
-    if (idx < 0) { registrar("falha:" + ip); return res.status(401).json({ erro: "codigo" }); }
+    const idx = await conferir(res, ip, req.get("x-codigo"));
+    if (idx < 0) return;
     const codigo = String(req.params.codigo);
     if (!/^\d{8,14}$/.test(codigo)) return res.status(400).json({ erro: "codigo_barras", msg: "O código de barras tem de 8 a 14 números." });
 
@@ -194,4 +209,16 @@ export function montarWeb(app, opcoes = {}) {
     }
   });
   return true;
+}
+
+// Último tratador de erros do servidor: nunca devolve a página de erro do Express (que mostra caminhos de arquivo).
+export function tratarErros(app) {
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const s = Number(err?.status || err?.statusCode);
+    const status = s >= 400 && s < 500 ? s : 500;
+    if (status === 500) console.error("Erro no servidor:", String(err?.message || err).slice(0, 200));
+    res.status(status).json({ erro: status === 413 ? "grande" : status === 500 ? "servidor" : "pedido" });
+  });
 }
