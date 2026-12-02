@@ -70,12 +70,45 @@ header.topo>div:first-child{min-width:0}
   h1{font-size:21px}
   .sub{font-size:14px}
 }
+.cfg-plano{display:flex;flex-direction:column;gap:8px}
+.cfg-linha{display:grid;grid-template-columns:1fr 168px;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.cfg-linha label{display:flex;gap:10px;align-items:center;font-weight:600;min-height:40px}
+.cfg-linha input[type=checkbox]{width:20px;height:20px}
+.cfg-linha select{min-height:40px;font-size:14px;padding:6px 8px}
+.cfg-linha.off{opacity:.6}
+.gostos{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.gostos summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.gostos .lbl{margin:10px 0 4px}
+.chip-comp.gosto.sim{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip-comp.gosto.nao{text-decoration:line-through;opacity:.6}
+.plano-dia h3{margin:0 0 6px;font-size:17px}
+.plano-slot{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.pop-comp{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:14px;font-weight:600}
+.pop-comp span{flex:1;min-width:0}
+.recipe.montada{padding:10px 16px}
+.chip-comp.aberto{border-color:var(--accent)}
+.plano-slot .cab-card{flex-direction:column;align-items:stretch;gap:6px}
+.plano-slot .cab-card .acoes{justify-content:flex-end;flex-wrap:wrap}
+.plano-slot .recipe.montada .cab-card{flex-direction:row;align-items:center}
+.plano-slot:first-of-type{border-top:0}
+.plano-slot .ref{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tag-origem{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;font-weight:600;color:var(--muted);vertical-align:middle}
+.plano-slot .kc{font-weight:600;color:var(--muted);font-size:14px}
+.itens-dayane{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.plano-slot .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mini-ico svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.chip-comp.gosto.nao .mini-ico{text-decoration:none}
+.chip-comp small{color:var(--muted);font-size:12px}
+.chip-comp{min-height:34px;padding:2px 10px;font-size:14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.plano-slot .detalhe{grid-column:1/-1}
+.plano-tot{font-size:13px;color:var(--muted);margin:6px 0 0}
+label.chk{display:flex;gap:8px;align-items:flex-start;font-size:15px}
 .app{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 body[data-aba=despensa] #colDir{display:none}
 body:not([data-aba=despensa]) #colEsq{display:none}
 #colEsq,#colDir{display:flex;flex-direction:column;gap:16px;min-width:0}
 section.pane{display:none;flex-direction:column;gap:14px;background:none;border:0;padding:0;border-radius:0}
-body[data-aba=sugestoes] section#paneSug,body[data-aba=favoritos] section#paneFav,body[data-aba=receitas] section#paneRec{display:flex}
+body[data-aba=plano] section#panePlano,body[data-aba=sugestoes] section#paneSug,body[data-aba=favoritos] section#paneFav,body[data-aba=receitas] section#paneRec{display:flex}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px}
 .linha-add{flex-wrap:nowrap}
@@ -303,28 +336,6 @@ input.inv,select.inv{border-color:var(--warn)}
       <button type="button" class="primary" id="btnLer">Adicionar à despensa</button>
     </div>
     <div class="status" id="stLer" role="status" aria-live="polite"></div>
-    <details id="notaBox" hidden>
-      <summary class="lbl" style="cursor:pointer">Importar compra da nota fiscal</summary>
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
-        <p class="hint">O site da Fazenda não deixa o app abrir a nota sozinho. Então: 1) escaneie o QR Code da nota ou cole o link; 2) abra a nota e copie o texto da página (segure o dedo no texto, "Selecionar tudo", "Copiar"); 3) volte aqui e toque em "Colar e importar". Só os alimentos entram, o CPF é descartado e a nota não é guardada.</p>
-        <div class="row linha-add">
-          <button type="button" class="icone" id="btnScanNota" hidden aria-label="Escanear o QR Code da nota" title="Escanear o QR Code"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg></button>
-          <input type="text" id="linkNota" maxlength="600" placeholder="Link do QR Code (opcional)" aria-label="Link da nota fiscal" style="flex:1">
-        </div>
-        <video id="videoNota" playsinline muted hidden style="width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover"></video>
-        <button type="button" id="lampNota" hidden>Lanterna</button>
-        <a id="abreNota" class="btn" target="_blank" rel="noopener noreferrer" hidden>Abrir a nota no navegador</a>
-        <button type="button" class="primary" id="btnColaClip">Colar e importar</button>
-        <div class="status" id="stNota" role="status" aria-live="polite"></div>
-        <details><summary class="hint" style="cursor:pointer">Não consegui colar automaticamente</summary>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-            <textarea id="textoNota" maxlength="100000" placeholder="Cole aqui o texto da página da nota" aria-label="Texto da página da nota"></textarea>
-            <button type="button" id="btnImportaTexto">Importar texto colado</button>
-          </div>
-        </details>
-        <div id="resNota" style="display:flex;flex-direction:column;gap:10px"></div>
-      </div>
-    </details>
     <div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <span class="lbl" style="margin:0">Sua despensa <span class="sub" id="contaItens"></span></span>
@@ -362,7 +373,8 @@ input.inv,select.inv{border-color:var(--warn)}
 
   <nav class="abas" role="tablist" aria-label="Seções">
     <button type="button" class="aba" role="tab" data-aba="despensa" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2.2 1.3-3 3.8-3 7h3v11"/></svg><span>Montar</span></button>
-    <button type="button" class="aba" role="tab" data-aba="sugestoes" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg><span>Sugestões</span></button>
+    <button type="button" class="aba" role="tab" data-aba="sugestoes" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg><span>Express</span></button>
+    <button type="button" class="aba" role="tab" data-aba="plano" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planejar</span></button>
     <button type="button" class="aba" role="tab" data-aba="receitas" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V21h16"/></svg><span>Receitas</span></button>
     <button type="button" class="aba" role="tab" data-aba="favoritos" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoritos</span> <span class="n" id="contFav">0</span></button>
     <button type="button" class="aba" id="abaProduto" role="tab" data-aba="produto" aria-selected="false" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M21 6v12"/></svg><span>Produtos</span></button>
@@ -392,6 +404,20 @@ input.inv,select.inv{border-color:var(--warn)}
       <p class="hint vazio" id="semFiltro" hidden>Nenhuma receita desta origem nesta busca.</p>
       <p class="hint vazio" id="semSug">Suas sugestões aparecem aqui. Adicione itens à despensa e toque em Sugerir refeições.</p>
     </section>
+    <section class="pane" id="panePlano" aria-label="Planejamento da semana">
+      <div class="box">
+        <p class="hint">Escolha quais refeições entram e o nível de cada uma. Nas simples, parte das refeições são montadas na hora, sem cozinhar. A semana não se limita ao que tem em casa.</p>
+        <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e a origem de cada uma"></div>
+        <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
+        <details class="gostos"><summary>Meus gostos (o que entra mais, o que nunca entra)</summary>
+          <p class="hint">Toque para alternar entre curtir, não curtir e neutro. O que você não curte nunca entra, nem nas receitas.</p>
+          <div id="gostos"></div>
+        </details>
+        <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
+        <div class="status" id="stPlano" role="status" aria-live="polite"></div>
+      </div>
+      <div class="cards" id="planoDias"></div>
+    </section>
     <section class="pane" id="paneFav" aria-label="Favoritos">
       <div class="cards" id="favLista"></div>
     </section>
@@ -419,6 +445,8 @@ input.inv,select.inv{border-color:var(--warn)}
 const $ = (s) => document.querySelector(s);
 
 const EQUIP = ["Fogão","Airfryer","Micro-ondas","Forno","Panela de pressão","Liquidificador"];
+const SLOTS = ["Café da manhã","Almoço","Lanche","Jantar","Ceia"];
+const DIAS_SEM = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
 const REFEICOES = ["Café da manhã","Almoço","Lanche","Jantar","Ceia"];
 const OBJETIVOS = ["Emagrecer","Ganhar massa muscular","Definir o corpo","Manter o peso","Comer mais saudável"];
 const NIVEIS = [
@@ -428,12 +456,15 @@ const NIVEIS = [
   {id:"Variado", dica:"Variado: uma receita simples, uma média e uma complexa, para você escolher conforme o ânimo."}
 ];
 
+const TIPOS_PLANO = [["Simples","Simples"],["Médio","Médio"],["Complexo","Elaborado"]];
+function cfgPadrao(){ return {"Café da manhã":{on:true,tipo:"Simples"},"Almoço":{on:true,tipo:"Médio"},"Lanche":{on:true,tipo:"Simples"},"Jantar":{on:true,tipo:"Médio"},"Ceia":{on:false,tipo:"Simples"}}; }
 const defaults = () => ({
   perfil:{sexo:"",idade:"",altura:"",peso:"",objetivos:[],restr:"",nao:"",kcal:"",prot:"",equip:["Fogão"]},
   despensa:[],
   compras:[],
-  prefs:{curtidas:[], rejeitadas:{}, favoritos:[]},
+  prefs:{curtidas:[], rejeitadas:{}, favoritos:[], ingr:{}},
   minhas:[],
+  plano:{dias:[], desp:true, cfg:cfgPadrao()},
   pedido:{refeicao:"Almoço",nivel:"Variado"},
   v:3
 });
@@ -786,6 +817,7 @@ function sanear(salvo){
   d.compras = lista(salvo.compras, LIM.compras).filter(x => x && typeof x==="object" && typeof x.nome==="string" && x.nome.trim())
     .map(x => ({nome:txt(x.nome.trim(),60), ok:x.ok===true}));
   const pf = (salvo.prefs && typeof salvo.prefs==="object") ? salvo.prefs : {};
+  if (pf.ingr && typeof pf.ingr==='object' && !Array.isArray(pf.ingr)) for (const [k,v] of Object.entries(pf.ingr).slice(0,200)) if ((v===1 || v===-1) && k.length<=60) d.prefs.ingr[k] = v;
   d.prefs.curtidas = lista(pf.curtidas, LIM.curtidas).filter(k => typeof k==="string").map(k => k.slice(0,80));
   if (pf.rejeitadas && typeof pf.rejeitadas==="object" && !Array.isArray(pf.rejeitadas))
     for (const [k,v] of Object.entries(pf.rejeitadas)) if (typeof v==="number" && isFinite(v) && k.length<=80) d.prefs.rejeitadas[k] = v;
@@ -798,6 +830,14 @@ function sanear(salvo){
     d.prefs.favoritos.push(ia ? {k:f.k.slice(0,80), r:ia} : {k:f.k.slice(0,80)});
   }
   d.minhas = lista(salvo.minhas, LIM.minhas).map(validarReceita2).filter(Boolean);
+  const spl = (salvo.plano && typeof salvo.plano==="object") ? salvo.plano : {};
+  d.plano.desp = spl.desp!==false;
+  for (const ref of SLOTS){ const c = spl.cfg && spl.cfg[ref]; if (c && typeof c==="object"){ d.plano.cfg[ref].on = c.on!==false; if (TIPOS_PLANO.some(n => n[0]===c.tipo)) d.plano.cfg[ref].tipo = c.tipo; } }
+  d.plano.dias = lista(spl.dias, 7).map(dia => {
+    const o = {};
+    for (const ref of SLOTS){ const x = (dia && dia[ref]) || {}; o[ref] = {k:(typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? x.k : null, lock:x.lock===true, m:0, c:lista(x.c, 6).filter(y => y && compInfo(ref, y.g, y.n)).map(y => ({g:y.g, n:y.n}))}; }
+    return o;
+  });
   const sd = (salvo.pedido && typeof salvo.pedido==="object") ? salvo.pedido : {};
   if (REFEICOES.includes(sd.refeicao)) d.pedido.refeicao = sd.refeicao;
   if (NIVEIS.some(n => n.id===sd.nivel)) d.pedido.nivel = sd.nivel;
@@ -821,6 +861,7 @@ function aplicarCarga(){
   montarEscolha("refChips", REFEICOES, "refeicao"); montarNiveis(); preencherPerfil(); renderDespensa(); renderCompras(); atualizaContaFav();
   if (aba==="favoritos") mostrarFavoritos();
   if (aba==="receitas") renderCatalogo();
+  if (aba==="plano") renderPlano();
 }
 
 /* ---------- perfil ---------- */
@@ -1063,13 +1104,13 @@ function pillsReceita(d){
   const nut = (v, rot, icone) => v!=null && v!=="" && v!==0 ? h("span",{class:"pill nut" + (est ? " est" : ""), title:t}, ico(icone), (est?"~":"")+vir(v)+rot) : null;
   return h("div",{class:"pills"},
     nivelPill(d.nivel),
-    d.tempo ? h("span",{class:"pill"}, ico("tempo"), d.tempo+" min") : null,
+    d.tempo ? h("span",{class:"pill",title:"Tempo aproximado"}, ico("tempo"), "~"+d.tempo+" min") : null,
     d.rende ? h("span",{class:"pill"}, ico("rende"), d.rende) : null,
     nut(d.kcal," kcal","kcal"), nut(d.prot," g proteína","prot"), nut(d.carb," g carboidrato","carb"), nut(d.gord," g gordura","gord"));
 }
 /* Cabeçalho do cartão: título com selo à esquerda, ações só com ícones à direita; detalhes recolhidos */
 const SVG_VER = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-function cabeca(r, ia, aoDesfavoritar, titulo, partes){
+function cabeca(r, ia, aoDesfavoritar, titulo, partes, extras){
   const det = h("div",{class:"det",hidden:""}, partes.filter(Boolean));
   const bV = h("button",{type:"button",class:"acao vbtn","aria-expanded":"false","aria-label":"Ver receita",title:"Ver receita"});
   bV.innerHTML = SVG_VER;
@@ -1080,6 +1121,7 @@ function cabeca(r, ia, aoDesfavoritar, titulo, partes){
     bV.firstChild.style.transform = abre ? "rotate(180deg)" : "";
   });
   const ac = acoes(r, ia, aoDesfavoritar);
+  (extras||[]).forEach(e => ac.append(e));
   ac.append(bV);
   return {head: h("div",{class:"cab-card"}, titulo, ac), det};
 }
@@ -1087,15 +1129,15 @@ function botaoLista(itens){
   const b = h("button",{type:"button",class:"ghost",onclick:() => { const n = addCompras(itens); b.textContent = n ? "✓ Na lista" : "Já na lista"; b.disabled = true; }}, "+ Lista");
   return b;
 }
-function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc){
+function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc, extras){
   falta = (falta||[]).filter(Boolean); faltaOpc = (faltaOpc||[]).filter(Boolean);
   const c = cabeca(r, false, aoDesfavoritar, h("h3",{class:"titulo"}, r.nome, selo(r)), [
     listaIng(r.ing),
     h("div",{}, h("span",{class:"lbl"},"Modo de preparo"), h("ol",{}, r.passos.map(p => h("li",{}, p)))),
-    r.dica ? h("p",{class:"tip"}, r.dica) : null]);
+    r.dica ? h("p",{class:"tip"}, r.dica) : null], extras);
   return h("article",{class:"recipe " + ((r.autora || r.minha) ? "livro" : "ver"), "data-origem": r.minha ? "minha" : (r.autora ? "livro" : "dayane")},
     c.head,
-    pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
+    pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min || fichaDe(r).t, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
     falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", "), " ", botaoLista(falta)) : null,
     faltaOpc.length ? h("p",{class:"hint"}, "Opcional (se tiver): "+faltaOpc.join(", ")) : null,
     c.det);
@@ -1138,6 +1180,8 @@ function prefsIA(){
   const topo = [...cont.entries()].filter(([,n]) => n>=2).sort((a,b) => b[1]-a[1]).slice(0,8).map(([i]) => i);
   return (gosta.length ? "Receitas que a pessoa curtiu ou favoritou (use como inspiração de gosto e estilo, sem copiar nem repetir): "+gosta.map(g => g.nome).join("; ")+"." : "")
        + (topo.length ? "\nIngredientes que aparecem com frequência nas receitas de que ela gosta: "+topo.join(", ")+"." : "")
+       + (() => { const pos = [], neg = []; for (const l of Object.values(ROTULOS_TRACO)) for (const [k, nome] of l){ const v = ingr("c:"+k); if (v===1) pos.push(nome); if (v===-1) neg.push(nome); } const ap = [...pesosTracos().entries()].filter(([,v]) => v>=2).map(([t]) => nomeTraco(t));
+          return (pos.length || ap.length ? "\nA pessoa prefere (equipamento, preparo, proteína): "+[...new Set([...pos, ...ap])].join(", ")+"." : "") + (neg.length ? "\nA pessoa evita: "+neg.join(", ")+"." : ""); })()
        + (naoNomes.length ? "\nA pessoa NÃO curtiu estas receitas, não repita nem sugira parecidas: "+naoNomes.join("; ")+"." : "");
 }
 function acoes(r, ia, aoDesfavoritar){
@@ -1182,6 +1226,267 @@ function acoes(r, ia, aoDesfavoritar){
 function atualizaContaFav(){
   const b = $("#contFav"); if (b){ b.textContent = state.prefs.favoritos.length; b.toggleAttribute("data-zero", !state.prefs.favoritos.length); }
 }
+
+
+/* Complementos que montam a refeição completa. n = nome, q = porção, i = itens para a lista de compras.
+   Padrão inspirado no cardápio da nutricionista: proteína + carboidrato + fibras no almoço e jantar; pão + proteína + fruta + bebida no café; fruta + oleaginosa + laticínio no lanche. */
+/* Calorias estimadas por porção (valores médios de tabelas de composição, arredondados; não substituem o cálculo da nutricionista) */
+const KCAL = {"Café preto sem açúcar":2,"Chá sem açúcar":2,"Café com leite desnatado":45,"Pão integral":125,"Pão de forma light":100,"Tapioca":140,"Crepioca":250,"Ovos mexidos":160,"Queijo branco":105,"Peito de peru":35,"Queijo minas":80,"Banana":90,"Mamão":60,"Maçã":70,"Melão":45,"Morango":48,"Frango grelhado":190,"Patinho cozido":260,"Filé de peixe assado":190,"Almôndega na airfryer":200,"Arroz":120,"Batata-doce cozida":80,"Macarrão integral":125,"Quinoa cozida":110,"Feijão carioca":65,"Lentilha cozida":35,"Grão-de-bico":130,"Salada de verdura crua com vinagrete":40,"Rúcula com azeite":50,"Brócolis cozido":30,"Legumes cozidos":50,"Uva":65,"Pera":85,"Castanha-do-pará":80,"Castanha-de-caju":55,"Amêndoas":90,"Iogurte natural":65,"Iogurte grego sem gordura":60,"Iogurte grego com mel":125,"Leite desnatado com cacau e canela":45,"Tapioca com queijo minas":220,"Pão integral com queijo branco":115};
+const C = (n, q, ...i) => ({n, q, k:KCAL[n]||0, i: i.length ? i : [n.toLowerCase()]});
+const COMP = {
+  "Café da manhã": {
+    bebida:[C("Café preto sem açúcar","1 xícara","café"),C("Chá sem açúcar","1 xícara","chá"),C("Café com leite desnatado","1 xícara","café","leite desnatado")],
+    pao:[C("Pão integral","2 fatias"),C("Pão de forma light","2 fatias"),C("Tapioca","3 colheres de sopa","goma de tapioca"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca")],
+    proteina:[C("Ovos mexidos","2 unidades","ovo"),C("Queijo branco","2 fatias"),C("Peito de peru","2 fatias"),C("Queijo minas","1 fatia de 30 g")],
+    fruta:[C("Banana","1 média"),C("Mamão","1 fatia"),C("Maçã","1 unidade"),C("Melão","1 fatia"),C("Morango","1 xícara")]},
+  "Almoço": {
+    proteina:[C("Frango grelhado","120 g","frango"),C("Patinho cozido","120 g","patinho"),C("Filé de peixe assado","150 g","filé de peixe"),C("Almôndega na airfryer","100 g","carne moída")],
+    base:[C("Arroz","2 colheres de servir"),C("Batata-doce cozida","1 unidade pequena","batata-doce"),C("Macarrão integral","4 colheres de sopa"),C("Quinoa cozida","½ xícara","quinoa")],
+    leguminosa:[C("Feijão carioca","1 concha pequena","feijão"),C("Lentilha cozida","½ colher de servir","lentilha"),C("Grão-de-bico","½ xícara")],
+    salada:[C("Salada de verdura crua com vinagrete","meio prato","alface","tomate"),C("Rúcula com azeite","1 prato de sobremesa","rúcula","azeite"),C("Brócolis cozido","1 xícara","brócolis"),C("Legumes cozidos","1 xícara","cenoura","abobrinha")]},
+  "Lanche": {
+    fruta:[C("Maçã","1 unidade"),C("Banana","1 unidade"),C("Uva","1 cacho pequeno"),C("Pera","1 unidade"),C("Mamão","1 fatia")],
+    oleaginosa:[C("Castanha-do-pará","3 unidades"),C("Castanha-de-caju","6 unidades"),C("Amêndoas","½ punhado")],
+    laticinio:[C("Iogurte natural","110 g"),C("Iogurte grego sem gordura","1 pote","iogurte grego"),C("Iogurte grego com mel","1 pote e 1 colher de sopa de mel","iogurte grego","mel")]},
+  "Ceia": {
+    bebida:[C("Leite desnatado com cacau e canela","100 ml","leite desnatado","cacau em pó","canela"),C("Chá sem açúcar","1 xícara","chá")],
+    carbo:[C("Tapioca com queijo minas","3 colheres de sopa e 1 fatia de 30 g","goma de tapioca","queijo minas"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca"),C("Pão integral com queijo branco","1 fatia e 1 fatia","pão integral","queijo branco")],
+    fruta:[C("Maçã","1 média"),C("Pera","1 unidade"),C("Mamão","1 fatia")]}
+};
+COMP["Jantar"] = COMP["Almoço"];
+/* Grupos usados quando a refeição é montada só com complementos (sem receita) e quando acompanha uma receita */
+const GRUPOS = {
+  montada: {"Café da manhã":["pao","proteina","fruta","bebida"],"Almoço":["proteina","base","leguminosa","salada"],"Jantar":["proteina","base","leguminosa","salada"],"Lanche":["fruta","oleaginosa","laticinio"],"Ceia":["carbo","fruta","bebida"]},
+  receita: {"Café da manhã":["fruta","bebida"],"Almoço":["base","leguminosa","salada"],"Jantar":["base","leguminosa","salada"],"Lanche":["fruta"],"Ceia":["fruta","bebida"]}
+};
+const compInfo = (ref, g, n) => ((COMP[ref]||{})[g]||[]).find(c => c.n===n) || null;
+function sorteiaComp(ref, montada, rec){
+  const rw = new Set(rec ? palavras((rec.itens||[]).join("; ")) : []);
+  const dp = state.plano.desp ? new Set(palavras(state.despensa.map(i => i.nome).join("; "))) : new Set();
+  const cur = new Set(state.prefs.curtidas);
+  return GRUPOS[montada ? "montada" : "receita"][ref].map(g => {
+    let melhor = null, nota = -1;
+    const todas = COMP[ref][g].filter(c => ingr(c.n)!==-1).length ? COMP[ref][g].filter(c => ingr(c.n)!==-1) : COMP[ref][g], livres = rw.size ? todas.filter(c => !c.i.some(i => combinaItem(i, rw))) : todas;
+    for (const c of (livres.length ? livres : todas)){
+      const n = Math.random()*2 + ingr(c.n)*3 + (dp.size && c.i.some(i => combinaItem(i, dp)) ? 2 : 0);
+      if (n > nota){ nota = n; melhor = c; }
+    }
+    return {g, n:melhor.n};
+  });
+}
+/* ---------- planejamento da semana (sem IA: usa as receitas do catálogo) ---------- */
+const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|beijinho|doce de/i;
+const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
+const recPorChave = k => biblioteca().find(r => "L"+r.id===k) || null;
+/* Ficha de cada receita (estimada a partir do texto): equipamento, tempo, método e proteína principal */
+function fichaDe(r){
+  if (r._f) return r._f;
+  const passos = (r.passos||[]).map(semAcento), todo = passos.join(" ")+" "+(r.itens||[]).map(semAcento).join(" ");
+  const eq = new Set((r.equip||[]).filter(e => EQUIP.includes(e)));
+  if (/air ?fr|fritadeira/.test(todo)) eq.add("Airfryer");
+  if (/micro-?ondas/.test(todo)) eq.add("Micro-ondas");
+  if (/\bforno\b|\bassar\b|\basse\b/.test(todo)) eq.add("Forno");
+  if (/liquidificador|\bbata\b/.test(todo)) eq.add("Liquidificador");
+  if (/panela de pressao/.test(todo)) eq.add("Panela de pressão");
+  if (/frigideira|panela|fogao|refog|grelh|ferva|cozinh/.test(todo)) eq.add("Fogão");
+  let min = 0;
+  passos.filter(p => !/geladeira|freezer|descans|gelar|congel|repous/.test(p)).forEach(p => {
+    for (const m of p.matchAll(/(\d+)\s*(?:a\s*\d+\s*)?(minutos?|min\b|hora)/g)) min += m[2]==="hora" ? 60*(+m[1]) : +m[1];
+  });
+  const t = Math.min(180, Math.round((min ? min + 10 : ({Simples:10,"Médio":25,Complexo:45}[r.nivel]||20))/5)*5);
+  const met = eq.has("Airfryer") ? "airfryer" : /\bforno\b|\basse\b|\bassar\b/.test(todo) ? "assado" : /micro-?ondas/.test(todo) ? "micro-ondas" : /cozinh|ferv|cozid|agua/.test(todo) ? "cozido" : /grelh|frigideira|doure/.test(todo) ? "grelhado" : "cru";
+  const it = (r.itens||[]).map(semAcento).join(" ");
+  const prot = /atum|salmao|sardinha|tilapia|peixe/.test(it) ? "peixe" : /frango|peru/.test(it) ? "frango" : /carne|patinho|bife|acem|file mignon|hamburguer/.test(it) ? "carne" : /whey|proteina em po/.test(it) ? "whey" : /\bovo/.test(it) ? "ovo" : /ricota|queijo|cottage|requeijao/.test(it) ? "queijo" : /iogurte|leite/.test(it) ? "laticinio" : /grao-de-bico|lentilha|feijao|tofu|soja|ervilha/.test(it) ? "vegetal" : "";
+  r._f = {eq:[...eq], t, tEst:!min, met, prot};
+  return r._f;
+}
+const ROTULOS_TRACO = {
+  "Como é feito": [["eq:Airfryer","Airfryer"],["eq:Forno","Forno"],["eq:Liquidificador","Liquidificador"],["eq:Micro-ondas","Micro-ondas"],["met:cru","Sem cozinhar"],["met:cozido","Cozido"],["met:grelhado","Grelhado ou frigideira"]],
+  "Proteína principal": [["prot:frango","Frango e peru"],["prot:carne","Carne"],["prot:peixe","Peixe"],["prot:ovo","Ovos"],["prot:queijo","Queijos e ricota"],["prot:whey","Whey"],["prot:vegetal","Leguminosas"]]
+};
+const nomeTraco = t => { for (const l of Object.values(ROTULOS_TRACO)){ const x = l.find(y => y[0]===t); if (x) return x[1]; } return t.split(":")[1] || t; };
+function tracosDe(r){ const f = fichaDe(r); return [...f.eq.map(e => "eq:"+e), "met:"+f.met, ...(f.prot ? ["prot:"+f.prot] : [])]; }
+/* Pesos aprendidos: cada receita curtida/favoritada soma +1 nas suas características; rejeitada tira 1,5 */
+function pesosTracos(){
+  const w = new Map(), add = (k, v) => tracosDe(k).forEach(t => w.set(t, (w.get(t)||0)+v));
+  const mapa = new Map(biblioteca().map(r => ["L"+r.id, r]));
+  new Set([...state.prefs.curtidas, ...state.prefs.favoritos.map(f => f.k)]).forEach(k => { const r = mapa.get(k); if (r) add(r, 1); });
+  Object.keys(state.prefs.rejeitadas).filter(rejeitadaAtiva).forEach(k => { const r = mapa.get(k); if (r) add(r, -1.5); });
+  return w;
+}
+function resumoGostos(){
+  const w = [...pesosTracos().entries()].filter(([,v]) => v>=2).sort((a,b) => b[1]-a[1]).slice(0,4).map(([t]) => nomeTraco(t));
+  return w.length ? "Pelas receitas que você curtiu, o app percebeu que você gosta de: "+w.join(", ")+"." : "Curta ou favorite algumas receitas e o app passa a aprender seus gostos (equipamento, forma de preparo e proteína).";
+}
+/* Gostos por ingrediente: 1 = gosto, -1 = não gosto. Vale para complementos e para receitas que levam o ingrediente. */
+const ingr = n => state.prefs.ingr[n] || 0;
+const listaIngr = () => { const m = new Map(); for (const g of Object.values(COMP)) for (const op of Object.values(g)) for (const c of op) if (!m.has(c.n)) m.set(c.n, c); return [...m.values()]; };
+function recusaPorIngrediente(r){
+  if (tracosDe(r).some(t => ingr('c:'+t)===-1)) return true;
+  const ruins = listaIngr().filter(c => ingr(c.n)===-1); if (!ruins.length) return false;
+  const rw = new Set(palavras((r.itens||[]).join("; ")));
+  return ruins.some(c => c.i.every(i => combinaItem(i, rw)));
+}
+const gostaDaReceita = r => { const rw = new Set(palavras((r.itens||[]).join("; "))); return listaIngr().filter(c => ingr(c.n)===1 && c.i.every(i => combinaItem(i, rw))).length; };
+/* Papel de cada receita na refeição. A etiqueta de refeição das receitas é solta (tem coxinha no almoço e brigadeiro na ceia),
+   então almoço, jantar, café e ceia só sorteiam o que faz sentido de verdade nesse horário. Receitas suas entram pela etiqueta. */
+const PAPEL = {
+  principal:[8,9,10,13,16,17,18,132,175,193,194,216,219,221,222,223,224,229,234,236],
+  "Café da manhã":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,23,24,25,131,134,137,138,142,144,146,172,177,178,180,181,182,184,185,186,187,195,206,207,226,229,232,236],
+  "Ceia":[11,12,14,19,23,26,28,30,33,198]
+};
+function poolSlot(ref){
+  const principal = ref==="Almoço" || ref==="Jantar";
+  return biblioteca().filter(r => {
+    const refs = r.ref || [], lista = principal ? PAPEL.principal : PAPEL[ref];
+    if (lista && !r.minha){ if (!lista.includes(r.id)) return false; }
+    else if (!(principal ? refs.some(x => ["Almoço","Jantar","Marmita (lote)"].includes(x)) : refs.includes(ref))) return false;
+    if (/Doces/.test(r.fonte||"") || DOCE.test(r.nome) || LADO.test(r.nome)) return false;
+    if (recusaPorIngrediente(r)) return false;
+    return !rejeitadaAtiva("L"+r.id);
+  });
+}
+const slotsAtivos = () => SLOTS.filter(r => state.plano.cfg[r].on);
+function poolNivel(ref){
+  const pool = poolSlot(ref), nv = ["Simples","Médio","Complexo"].includes(state.plano.cfg[ref].tipo) ? state.plano.cfg[ref].tipo : "", so = nv ? pool.filter(r => r.nivel===nv) : pool;
+  if (nv==='Complexo' && so.length < 4) return pool.filter(r => r.nivel==='Complexo' || r.nivel==='Médio');
+  return so.length ? so : pool;
+}
+function escolhePlano(ref, usados){
+  const pool = poolNivel(ref); if (!pool.length) return null;
+  const cur = new Set(state.prefs.curtidas), fav = new Set(state.prefs.favoritos.map(f => f.k));
+  const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  const pesos = pesosTracos();
+  let melhor = null, nota = -1e9;
+  for (const r of pool){
+    const k = "L"+r.id; let n = Math.random()*3 - (usados.get(k)||0)*10;
+    if (cur.has(k)) n += 2; if (fav.has(k)) n += 3; n += Math.min(3, gostaDaReceita(r)*1.5);
+    { const tr = tracosDe(r); n += Math.max(-3, Math.min(3, tr.reduce((a, t) => a + ingr('c:'+t)*1.5 + (pesos.get(t)||0)*0.4, 0))); }
+    if (state.plano.desp && dp.size){ const e = essenciais(r); if (e.length) n += 4 * e.filter(i => combinaItem(i, dp)).length / e.length; }
+    if (n > nota){ nota = n; melhor = r; }
+  }
+  return melhor ? "L"+melhor.id : null;
+}
+function usadosNoPlano(exceto){
+  const u = new Map();
+  state.plano.dias.forEach((d, di) => slotsAtivos().forEach(ref => { const x = d[ref]; if (x.k && !(exceto && exceto[0]===di && exceto[1]===ref)) u.set(x.k, (u.get(x.k)||0)+1); }));
+  return u;
+}
+function novoSlot(){ return {k:null, lock:false, m:0, c:[]}; }
+function preencheSlot(di, ref, trocando){
+  const x = state.plano.dias[di][ref], nv = state.plano.cfg[ref].tipo;
+  const montada = !poolSlot(ref).length || (nv==="Simples" && Math.random() < 0.5);
+  if (montada){ x.k = null; x.c = sorteiaComp(ref, true); return; }
+  const antes = x.k, u = usadosNoPlano([di, ref]);
+  if (trocando && antes) u.set(antes, (u.get(antes)||0)+5);
+  x.k = escolhePlano(ref, u) || (trocando ? antes : null); x.c = sorteiaComp(ref, false, x.k ? recPorChave(x.k) : null);
+}
+function montarSemana(){
+  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, novoSlot()])));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock){ d[ref].k = null; d[ref].c = []; } }));
+  state.plano.dias.forEach((d, di) => slotsAtivos().forEach(ref => { if (!d[ref].lock) preencheSlot(di, ref, false); }));
+  salvar(); renderPlano();
+}
+function trocaSlot(di, ref){ preencheSlot(di, ref, true); salvar(); renderPlano(); }
+const planoAbertos = new Set();
+let chipAberto = null;
+const SVG_TROCAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></svg>';
+const SVG_TROCAR_TODOS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
+const SVG_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
+function iconeMini(svg){ const e = h("span",{class:"mini-ico"}); e.innerHTML = svg; return e; }
+function iconeAcao(svg, rotulo, fn){ const b = h("button",{type:"button",class:"acao","aria-label":rotulo,title:rotulo}); b.innerHTML = svg; b.addEventListener("click", fn); return b; }
+function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
+function montaGostos(){
+  const box = $("#gostos"); if (!box) return; box.textContent = "";
+  const grupos = new Map();
+  for (const [ref, gs] of Object.entries(COMP)){ if (ref==="Jantar") continue; for (const [g, op] of Object.entries(gs)) for (const c of op){ const rot = ({bebida:"Bebidas",pao:"Pães e tapioca",proteina:"Proteínas",fruta:"Frutas",base:"Bases",leguminosa:"Leguminosas",salada:"Saladas e legumes",oleaginosa:"Oleaginosas",laticinio:"Iogurtes",carbo:"Ceia"})[g]||g; if (!grupos.has(rot)) grupos.set(rot, new Map()); grupos.get(rot).set(c.n, c); } }
+  box.append(h("p",{class:"hint"}, resumoGostos()));
+  for (const [rot, l] of Object.entries(ROTULOS_TRACO)) grupos.set(rot, new Map(l.map(([k, nome]) => [k, {chave:"c:"+k, nome}])));
+  for (const [rot, m] of grupos){
+    box.append(h("p",{class:"lbl"}, rot));
+    box.append(h("div",{class:"chips"}, [...m.keys()].map(n0 => { const trc = !!(m.get(n0) && m.get(n0).chave), n = trc ? m.get(n0).chave : n0, nomeVis = trc ? m.get(n0).nome : n0, v = ingr(n);
+      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, v===1 ? iconeMini(SVG_CURTIR) : v===-1 ? iconeMini(SVG_NAO) : null, nomeVis); })));
+  }
+}
+function montaCfgPlano(){
+  const g = $("#planCfg"); g.textContent = "";
+  for (const ref of SLOTS){
+    const c = state.plano.cfg[ref], id = "pc-"+SLOTS.indexOf(ref);
+    const cb = h("input",{type:"checkbox",id,"aria-label":"Incluir "+ref}); cb.checked = c.on;
+    const sel = h("select",{"aria-label":"Nível de "+ref}, TIPOS_PLANO.map(([v,t]) => h("option",{value:v}, t))); sel.value = c.tipo; sel.disabled = !c.on;
+    cb.addEventListener("change", () => { c.on = cb.checked; sel.disabled = !c.on;
+      if (c.on && state.plano.dias.length===7) state.plano.dias.forEach((d, di) => { if (!d[ref].k && !(d[ref].c||[]).length) preencheSlot(di, ref, false); });
+      salvar(); renderPlano(); });
+    sel.addEventListener("change", () => { c.tipo = sel.value; salvar(); setStatus($("#stPlano"), "Salvo. Toque em Montar a semana para aplicar (refeições fixadas não mudam)."); });
+    g.append(h("div",{class:"cfg-linha"+(c.on?"":" off")}, h("label",{for:id}, cb, h("span",{}, ref)), sel));
+  }
+}
+function renderPlano(){
+  const box = $("#planoDias"); box.textContent = "";
+  $("#planDesp").checked = state.plano.desp; montaCfgPlano(); montaGostos();
+  if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar os 7 dias.")); return; }
+  const ativos = slotsAtivos();
+  state.plano.dias.forEach((d, di) => {
+    const card = h("article",{class:"recipe plano-dia"}, h("h3",{}, DIAS_SEM[di]));
+    let kc = 0, nk = 0;
+    ativos.forEach(ref => {
+      const x = d[ref], r = x.k ? recPorChave(x.k) : null, temC = (x.c||[]).length > 0;
+      const kr = kcalPorcao(r), kcomp = (x.c||[]).reduce((a, cp) => a + ((compInfo(ref, cp.g, cp.n)||{}).k||0), 0), kslot = (kr||0) + kcomp, completo = !r || !!kr;
+      kc += kslot; if (!completo) nk++;
+      const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref));
+      const bT = iconeAcao(SVG_TROCAR, r ? "Trocar prato" : "Trocar refeição", () => trocaSlot(di, ref));
+      const bF = iconeAcao(SVG_PIN, x.lock ? "Desafixar" : "Fixar nesta semana", () => { x.lock = !x.lock; salvar(); renderPlano(); });
+      bF.classList.toggle("on", !!x.lock); bF.setAttribute("aria-pressed", x.lock ? "true" : "false");
+      if (r) slot.append(cardVerificada(r, [], "", null, [], [bT, bF]));
+      else if (temC) slot.append(h("div",{class:"recipe montada"}, h("div",{class:"cab-card"}, h("h3",{class:"titulo"}, "Refeição montada"), h("div",{class:"acoes"}, bT, bF))));
+      else { slot.append(h("div",{class:"recipe montada"}, h("div",{class:"cab-card"}, h("h3",{class:"titulo hint"}, "Sem refeição definida"), h("div",{class:"acoes"}, bT)))); card.append(slot); return; }
+      if (temC){
+        const linha = h("div",{class:"chips"});
+        x.c.forEach(cp => {
+          const inf = compInfo(ref, cp.g, cp.n), id = di+"|"+ref+"|"+cp.g, v = ingr(cp.n);
+          linha.append(h("button",{type:"button",class:"chip-comp"+(chipAberto===id?" aberto":""),"aria-expanded":chipAberto===id?"true":"false",onclick:() => { chipAberto = chipAberto===id ? null : id; renderPlano(); }},
+            v===1 ? iconeMini(SVG_CURTIR) : null, cp.n, inf ? h("small",{}, " · "+inf.q) : null));
+        });
+        linha.append(iconeAcao(SVG_TROCAR_TODOS, "Outros itens", () => { x.c = sorteiaComp(ref, !r, r); salvar(); renderPlano(); }));
+        slot.append(linha);
+        if (kslot) slot.append(h("p",{class:"plano-tot"}, "≈ "+vir(kslot)+" kcal"+(r && !kr ? " só dos complementos (a receita não informa calorias)" : "")));
+        const ab = x.c.find(cp => di+"|"+ref+"|"+cp.g===chipAberto);
+        if (ab){
+          const troca = () => { const o = ((COMP[ref]||{})[ab.g]||[]).filter(z => z.n!==ab.n && ingr(z.n)!==-1); if (o.length) ab.n = o[Math.floor(Math.random()*o.length)].n; };
+          const v = ingr(ab.n), bC = iconeAcao(SVG_CURTIR, v===1 ? "Tirar o curtir" : "Curtir este item", () => { if (v===1) delete state.prefs.ingr[ab.n]; else state.prefs.ingr[ab.n] = 1; salvar(); renderPlano(); });
+          const bN = iconeAcao(SVG_NAO, "Não curto: trocar e nunca mais sugerir", () => { state.prefs.ingr[ab.n] = -1; troca(); chipAberto = null; salvar(); renderPlano(); });
+          const bS = iconeAcao(SVG_TROCAR, "Substituir só este item", () => { troca(); chipAberto = null; salvar(); renderPlano(); });
+          bC.classList.toggle("on", v===1);
+          slot.append(h("div",{class:"pop-comp",role:"group","aria-label":"Ações para "+ab.n}, h("span",{}, ab.n), bC, bN, bS));
+        }
+      }
+      card.append(slot);
+    });
+    if (kc){
+      const meta = state.perfil.kcal ? " · meta "+vir(state.perfil.kcal)+" kcal" : "";
+      card.append(h("p",{class:"plano-tot"}, "Estimativa do dia: ≈ "+vir(Math.round(kc))+" kcal"+(nk ? " (faltam as calorias de "+nk+(nk===1?" receita":" receitas")+")" : "")+meta));
+    }
+    box.append(card);
+  });
+  box.append(h("p",{class:"hint"}, "Calorias e porções são estimativas (valores médios, não vêm de tabela oficial); não substituem o cálculo da nutricionista. Quando puder, pese os alimentos."));
+}
+function listaDaSemana(){
+  const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  const vistos = new Set(), falta = [];
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => {
+    const r = d[ref].k && recPorChave(d[ref].k); if (!r || vistos.has(r.id)) return; vistos.add(r.id);
+    essenciais(r).filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i));
+  }));
+    state.plano.dias.forEach(d => slotsAtivos().forEach(ref => (d[ref].c||[]).forEach(cp => { const inf = compInfo(ref, cp.g, cp.n); if (inf) inf.i.filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i)); })));
+  return falta;
+}
+$("#btnPlanGerar").addEventListener("click", () => { montarSemana(); setStatus($("#stPlano"), "Semana montada. Toque num prato para ver a receita."); });
+$("#planDesp").addEventListener("change", e => { state.plano.desp = e.target.checked; salvar(); });
+$("#btnPlanLista").addEventListener("click", () => {
+  if (state.plano.dias.length!==7){ setStatus($("#stPlano"), "Monte a semana primeiro.", true); return; }
+  const n = addCompras(listaDaSemana());
+  setStatus($("#stPlano"), n ? n+(n===1?" item adicionado":" itens adicionados")+" à lista de compras, sem o que você já tem." : "Nada novo para comprar: você já tem tudo, ou os itens já estão na lista.");
+});
 function irParaAba(nome){
   const desk = window.matchMedia("(min-width:900px)").matches;
   if (desk && nome==="despensa") nome = "sugestoes";
@@ -1189,6 +1494,7 @@ function irParaAba(nome){
   document.querySelectorAll(".aba").forEach(b => b.setAttribute("aria-selected", b.dataset.aba===nome));
   if (nome==="favoritos") mostrarFavoritos();
   if (nome==="receitas") renderCatalogo();
+  if (nome==="plano") renderPlano();
 }
 document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => { if (b.dataset.aba==="produto"){ abreProd(); return; } irParaAba(b.dataset.aba); window.scrollTo({top:0}); }));
 window.matchMedia("(min-width:900px)").addEventListener("change", () => irParaAba(aba));
@@ -1199,7 +1505,7 @@ const dlgPr = $("#prodCard");
 const COR_NS = {a:"#038141", b:"#85bb2f", c:"#d9a600", d:"#ee8100", e:"#e63e11"};
 const NOVA_TXT = {1:["#038141","In natura ou minimamente processado"], 2:["#85a21f","Ingrediente culinário"], 3:["#ee8100","Processado"], 4:["#e63e11","Ultraprocessado"]};
 let streamScan = null, timerScan = null, lanterna = false;
-const CAMS = {prod:{v:"#video", lamp:"#btnLanterna"}, nota:{v:"#videoNota", lamp:"#lampNota"}};
+const CAMS = {prod:{v:"#video", lamp:"#btnLanterna"}};
 let camCtx = CAMS.prod;
 function paraScan(){
   clearTimeout(timerScan); timerScan = null;
@@ -1298,55 +1604,6 @@ async function iniciaCamera(ctx, formats, st, dica, aoLer, falhaTxt){
 $("#btnScan").addEventListener("click", () => iniciaCamera(CAMS.prod, ["ean_13","ean_8","upc_a","upc_e"], $("#stProd"),
   "Aponte para o código de barras, a uns 15 cm, com boa luz. Toque na imagem para focar.",
   c => { $("#codBarras").value = c; consultaProduto(c); }, "Digite o número do código."));
-
-/* ---------- importar compra pela nota fiscal (só no site) ---------- */
-const linkDaNota = t => { const m = String(t||"").match(/https?:\/\/[^\s"'<>]+/i); return m ? m[0] : ""; };
-function mostraNota(r){
-  const box = $("#resNota"); box.textContent = "";
-  const itens = Array.isArray(r && r.itens) ? r.itens : [];
-  if (!itens.length){ box.append(h("p",{class:"hint"}, "Não encontrei alimentos nessa nota.")); return; }
-  const marcas = [];
-  const ul = h("ul",{class:"lc"}, itens.map(it => {
-    const cb = h("input",{type:"checkbox","aria-label":"Adicionar "+it.nome}); cb.checked = true; marcas.push([cb,it]);
-    return h("li",{}, h("label",{}, cb, h("span",{}, it.nome+(it.quantidade ? " ("+it.quantidade+")" : ""))));
-  }));
-  const add = h("button",{type:"button",class:"primary",onclick:() => {
-    const sel = marcas.filter(([c]) => c.checked).map(([,it]) => ({nome:it.nome, quantidade:it.quantidade}));
-    if (!sel.length){ setStatus($("#stNota"),"Marque ao menos um item.",true); return; }
-    mesclar(sel); box.textContent = "";
-    setStatus($("#stNota"), sel.length+(sel.length===1?" item foi":" itens foram")+" para a despensa.");
-  }}, "Adicionar marcados à despensa");
-  box.append(h("p",{class:"hint"}, [r.mercado, r.data].filter(Boolean).join(" · ") || "Itens da nota"), ul, add);
-}
-async function importaNota(texto){
-  const st = $("#stNota"); $("#resNota").textContent = "";
-  texto = String(texto||"");
-  if (texto.trim().length < 100){ setStatus(st,"Ainda não há texto da nota. Abra a nota, copie o texto da página e volte.",true); return; }
-  const cod = lerCodigo(); if (!cod){ pedirCodigo(); return; }
-  const botoes = [$("#btnColaClip"), $("#btnImportaTexto")]; botoes.forEach(b => b.disabled = true);
-  setStatus(st,"Lendo a nota e separando os alimentos… pode levar uns segundos.",false,true);
-  try {
-    const r = await fetch("/api/nota", {method:"POST", headers:{"content-type":"application/json","x-codigo":cod}, body:JSON.stringify({texto:texto.slice(0,100000)}), signal: AbortSignal.timeout(100000)});
-    const j = await r.json().catch(() => ({}));
-    if (r.status===401){ guardarCodigo(""); pedirCodigo(); setStatus(st,""); return; }
-    if (!r.ok){ setStatus(st, j.msg || "Não consegui ler essa nota agora.", true); return; }
-    mostraNota(j); setStatus(st,""); $("#textoNota").value = "";
-  } catch(_){ setStatus(st,"Sem conexão ou demorou demais. Tente de novo.",true); }
-  finally { botoes.forEach(b => b.disabled = false); }
-}
-function atualizaAbreNota(){
-  const url = linkDaNota($("#linkNota").value), a = $("#abreNota");
-  const ok = /^https:\/\/[^\s]+\.gov\.br\//i.test(url);
-  a.hidden = !ok; if (ok) a.href = url;
-}
-$("#linkNota").addEventListener("input", atualizaAbreNota);
-$("#btnColaClip").addEventListener("click", async () => {
-  try { const t = await navigator.clipboard.readText(); $("#textoNota").value = t; importaNota(t); }
-  catch(_){ setStatus($("#stNota"),"Não consegui ler o que você copiou. Abra \"Não consegui colar automaticamente\" e cole no campo.",true); }
-});
-$("#btnImportaTexto").addEventListener("click", () => importaNota($("#textoNota").value));
-$("#btnScanNota").addEventListener("click", () => iniciaCamera(CAMS.nota, ["qr_code"], $("#stNota"), "Aponte para o QR Code da nota.", c => { $("#linkNota").value = c; atualizaAbreNota(); setStatus($("#stNota"), $("#abreNota").hidden ? "Esse QR Code não parece ser de uma nota fiscal." : "QR lido. Toque em \"Abrir a nota no navegador\", copie o texto da página e volte aqui.", $("#abreNota").hidden); }, "Cole o link do QR Code."));
-$("#despCard").addEventListener("close", paraScan);
 
 /* ---------- lista de compras ---------- */
 function addCompras(nomes){
@@ -1933,8 +2190,8 @@ irParaAba("despensa");
   if (MODO_WEB){
     sample = criarSampleWeb();
     dict = criarDitadoWeb(); if (dict) ligarVoz();
-    $("#abaProduto").hidden = false; $("#notaBox").hidden = false;
-    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { $("#btnScan").hidden = false; $("#btnScanNota").hidden = false; }
+    $("#abaProduto").hidden = false;
+    if (window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("#btnScan").hidden = false;
     $("#privacidade").hidden = false;
     await carregar(); aplicarCarga();
     if (!lerCodigo()) pedirCodigo();
