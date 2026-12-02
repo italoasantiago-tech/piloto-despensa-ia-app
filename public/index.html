@@ -1238,7 +1238,7 @@ const COMP = {
     bebida:[C("Café preto sem açúcar","1 xícara","café"),C("Chá sem açúcar","1 xícara","chá"),C("Café com leite desnatado","1 xícara","café","leite desnatado")],
     pao:[C("Pão integral","2 fatias"),C("Pão de forma light","2 fatias"),C("Tapioca","3 colheres de sopa","goma de tapioca"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca")],
     proteina:[C("Ovos mexidos","2 unidades","ovo"),C("Queijo branco","2 fatias"),C("Peito de peru","2 fatias"),C("Queijo minas","1 fatia de 30 g")],
-    fruta:[C("Banana","1 média"),C("Mamão","1 fatia"),C("Maçã","1 unidade"),C("Melão","1 fatia"),C("Morango","1 xícara")]},
+    fruta:[C("Banana","1 unidade"),C("Mamão","1 fatia"),C("Maçã","1 unidade"),C("Melão","1 fatia"),C("Morango","1 xícara")]},
   "Almoço": {
     proteina:[C("Frango grelhado","120 g","frango"),C("Patinho cozido","120 g","patinho"),C("Filé de peixe assado","150 g","filé de peixe"),C("Almôndega na airfryer","100 g","carne moída")],
     base:[C("Arroz","2 colheres de servir"),C("Batata-doce cozida","1 unidade pequena","batata-doce"),C("Macarrão integral","4 colheres de sopa"),C("Quinoa cozida","½ xícara","quinoa")],
@@ -1251,7 +1251,7 @@ const COMP = {
   "Ceia": {
     bebida:[C("Leite desnatado com cacau e canela","100 ml","leite desnatado","cacau em pó","canela"),C("Chá sem açúcar","1 xícara","chá")],
     carbo:[C("Tapioca com queijo minas","3 colheres de sopa e 1 fatia de 30 g","goma de tapioca","queijo minas"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca"),C("Pão integral com queijo branco","1 fatia e 1 fatia","pão integral","queijo branco")],
-    fruta:[C("Maçã","1 média"),C("Pera","1 unidade"),C("Mamão","1 fatia")]}
+    fruta:[C("Maçã","1 unidade"),C("Pera","1 unidade"),C("Mamão","1 fatia")]}
 };
 COMP["Jantar"] = COMP["Almoço"];
 /* Grupos usados quando a refeição é montada só com complementos (sem receita) e quando acompanha uma receita */
@@ -1265,10 +1265,11 @@ function sorteiaComp(ref, montada, rec){
   const dp = state.plano.desp ? new Set(palavras(state.despensa.map(i => i.nome).join("; "))) : new Set();
   const cur = new Set(state.prefs.curtidas);
   return GRUPOS[montada ? "montada" : "receita"][ref].map(g => {
-    let melhor = null, nota = -1;
+    let melhor = null, nota = -Infinity;
     const todas = COMP[ref][g].filter(c => ingr(c.n)!==-1).length ? COMP[ref][g].filter(c => ingr(c.n)!==-1) : COMP[ref][g], livres = rw.size ? todas.filter(c => !c.i.some(i => combinaItem(i, rw))) : todas;
-    for (const c of (livres.length ? livres : todas)){
-      const n = Math.random()*2 + ingr(c.n)*3 + (dp.size && c.i.some(i => combinaItem(i, dp)) ? 2 : 0);
+    const cands = livres.length ? livres : todas, todosRecusados = cands.every(c => ingr(c.n)===-1); // se o usuário recusou o grupo inteiro, sorteia mesmo assim em vez de quebrar
+    for (const c of cands){
+      const n = Math.random()*2 + (todosRecusados ? 0 : ingr(c.n)*3) + (dp.size && c.i.some(i => combinaItem(i, dp)) ? 2 : 0);
       if (n > nota){ nota = n; melhor = c; }
     }
     return {g, n:melhor.n};
@@ -1279,8 +1280,10 @@ const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|bei
 const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
 const recPorChave = k => biblioteca().find(r => "L"+r.id===k) || null;
 /* Ficha de cada receita (estimada a partir do texto): equipamento, tempo, método e proteína principal */
+const semAcento = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
+const fichas = new WeakMap(); // guardada fora da receita: não vai para o armazenamento nem fica velha
 function fichaDe(r){
-  if (r._f) return r._f;
+  if (fichas.has(r)) return fichas.get(r);
   const passos = (r.passos||[]).map(semAcento), todo = passos.join(" ")+" "+(r.itens||[]).map(semAcento).join(" ");
   const eq = new Set((r.equip||[]).filter(e => EQUIP.includes(e)));
   if (/air ?fr|fritadeira/.test(todo)) eq.add("Airfryer");
@@ -1297,8 +1300,9 @@ function fichaDe(r){
   const met = eq.has("Airfryer") ? "airfryer" : /\bforno\b|\basse\b|\bassar\b/.test(todo) ? "assado" : /micro-?ondas/.test(todo) ? "micro-ondas" : /cozinh|ferv|cozid|agua/.test(todo) ? "cozido" : /grelh|frigideira|doure/.test(todo) ? "grelhado" : "cru";
   const it = (r.itens||[]).map(semAcento).join(" ");
   const prot = /atum|salmao|sardinha|tilapia|peixe/.test(it) ? "peixe" : /frango|peru/.test(it) ? "frango" : /carne|patinho|bife|acem|file mignon|hamburguer/.test(it) ? "carne" : /whey|proteina em po/.test(it) ? "whey" : /\bovo/.test(it) ? "ovo" : /ricota|queijo|cottage|requeijao/.test(it) ? "queijo" : /iogurte|leite/.test(it) ? "laticinio" : /grao-de-bico|lentilha|feijao|tofu|soja|ervilha/.test(it) ? "vegetal" : "";
-  r._f = {eq:[...eq], t, tEst:!min, met, prot};
-  return r._f;
+  const f = {eq:[...eq], t, tEst:!min, met, prot};
+  fichas.set(r, f);
+  return f;
 }
 const ROTULOS_TRACO = {
   "Como é feito": [["eq:Airfryer","Airfryer"],["eq:Forno","Forno"],["eq:Liquidificador","Liquidificador"],["eq:Micro-ondas","Micro-ondas"],["met:cru","Sem cozinhar"],["met:cozido","Cozido"],["met:grelhado","Grelhado ou frigideira"]],
@@ -1915,7 +1919,6 @@ async function gerarIA(despensa, verif, btn, wrap){
 }
 
 /* ---------- casamento de itens e minhas receitas ---------- */
-const semAcento = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
 const IGNORA = new Set(["de","da","do","das","dos","com","sem","ou","em","para","uma","um","ja","ao","sal","pimenta","oregano","agua","oleo","azeite","alho","cebola","cheiro","verde","cozido","cozida","ralado","ralada","light","zero","acucar","integral","natural","picado","picada","fatiado","fatiada","desfiado","desfiada","maduro","madura","fresco","fresca","pronto","pronta","tipo","fruta","peito","file"]);
 const sing = w => w.replace(/(oes|aes)$/,"ao").replace(/(?<=[a-z0-9]{3})s$/,"");
 /* Cortes e variações que valem pelo mesmo ingrediente (ex.: patinho moído = carne moída) */
