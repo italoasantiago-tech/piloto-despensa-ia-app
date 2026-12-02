@@ -82,18 +82,20 @@ header.topo>div:first-child{min-width:0}
 .chip-comp.gosto.sim{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chip-comp.gosto.nao{text-decoration:line-through;opacity:.6}
 .plano-dia h3{margin:0 0 6px;font-size:17px}
-.plano-slot{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+.plano-slot{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.pop-comp{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:14px;font-weight:600}
+.pop-comp span{flex:1;min-width:0}
+.recipe.montada{padding:10px 16px}
+.chip-comp.aberto{border-color:var(--accent)}
+.plano-slot .cab-card{flex-direction:column;align-items:stretch;gap:6px}
+.plano-slot .cab-card .acoes{justify-content:flex-end;flex-wrap:wrap}
+.plano-slot .recipe.montada .cab-card{flex-direction:row;align-items:center}
 .plano-slot:first-of-type{border-top:0}
-.plano-slot .ref{font-size:13px;color:var(--muted);padding-top:8px}
-.plano-slot .nome{background:none;border:0;text-align:left;padding:6px 0;font-weight:600;min-height:40px;color:var(--ink)}
-.plano-slot .acoes{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
-.plano-slot .acoes button{min-height:36px;padding:4px 12px;font-size:14px}
+.plano-slot .ref{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .tag-origem{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;font-weight:600;color:var(--muted);vertical-align:middle}
-.plano-slot .nome.montada{padding:6px 0;font-weight:600;min-height:40px}
 .plano-slot .kc{font-weight:600;color:var(--muted);font-size:14px}
-.plano-slot .resumo{grid-column:2;margin:0;font-size:14px;color:var(--muted)}
 .itens-dayane{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:2px}
-.plano-slot .chips{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+.plano-slot .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .chip-comp small{color:var(--muted);font-size:12px}
 .chip-comp{min-height:34px;padding:2px 10px;font-size:14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
 .plano-slot .detalhe{grid-column:1/-1}
@@ -1106,7 +1108,7 @@ function pillsReceita(d){
 }
 /* Cabeçalho do cartão: título com selo à esquerda, ações só com ícones à direita; detalhes recolhidos */
 const SVG_VER = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-function cabeca(r, ia, aoDesfavoritar, titulo, partes){
+function cabeca(r, ia, aoDesfavoritar, titulo, partes, extras){
   const det = h("div",{class:"det",hidden:""}, partes.filter(Boolean));
   const bV = h("button",{type:"button",class:"acao vbtn","aria-expanded":"false","aria-label":"Ver receita",title:"Ver receita"});
   bV.innerHTML = SVG_VER;
@@ -1117,6 +1119,7 @@ function cabeca(r, ia, aoDesfavoritar, titulo, partes){
     bV.firstChild.style.transform = abre ? "rotate(180deg)" : "";
   });
   const ac = acoes(r, ia, aoDesfavoritar);
+  (extras||[]).forEach(e => ac.append(e));
   ac.append(bV);
   return {head: h("div",{class:"cab-card"}, titulo, ac), det};
 }
@@ -1124,12 +1127,12 @@ function botaoLista(itens){
   const b = h("button",{type:"button",class:"ghost",onclick:() => { const n = addCompras(itens); b.textContent = n ? "✓ Na lista" : "Já na lista"; b.disabled = true; }}, "+ Lista");
   return b;
 }
-function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc){
+function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc, extras){
   falta = (falta||[]).filter(Boolean); faltaOpc = (faltaOpc||[]).filter(Boolean);
   const c = cabeca(r, false, aoDesfavoritar, h("h3",{class:"titulo"}, r.nome, selo(r)), [
     listaIng(r.ing),
     h("div",{}, h("span",{class:"lbl"},"Modo de preparo"), h("ol",{}, r.passos.map(p => h("li",{}, p)))),
-    r.dica ? h("p",{class:"tip"}, r.dica) : null]);
+    r.dica ? h("p",{class:"tip"}, r.dica) : null], extras);
   return h("article",{class:"recipe " + ((r.autora || r.minha) ? "livro" : "ver"), "data-origem": r.minha ? "minha" : (r.autora ? "livro" : "dayane")},
     c.head,
     pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
@@ -1337,6 +1340,11 @@ function montarSemana(){
 }
 function trocaSlot(di, ref){ preencheSlot(di, ref, true); salvar(); renderPlano(); }
 const planoAbertos = new Set();
+let chipAberto = null;
+const SVG_TROCAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></svg>';
+const SVG_TROCAR_TODOS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
+const SVG_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
+function iconeAcao(svg, rotulo, fn){ const b = h("button",{type:"button",class:"acao","aria-label":rotulo,title:rotulo}); b.innerHTML = svg; b.addEventListener("click", fn); return b; }
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
 function montaGostos(){
   const box = $("#gostos"); if (!box) return; box.textContent = "";
@@ -1370,27 +1378,34 @@ function renderPlano(){
     const card = h("article",{class:"recipe plano-dia"}, h("h3",{}, DIAS_SEM[di]));
     let kc = 0, nk = 0;
     ativos.forEach(ref => {
-      const x = d[ref], ch = di+"|"+ref, r = x.k ? recPorChave(x.k) : null;
+      const x = d[ref], r = x.k ? recPorChave(x.k) : null, temC = (x.c||[]).length > 0;
       const k = kcalPorcao(r); if (k){ kc += k; nk++; }
-      const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref==="Café da manhã" ? "Café" : ref));
-      const temC = (x.c||[]).length > 0;
-      if (r){
-        slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }},
-          r.nome, k ? h("span",{class:"kc"}, " · "+vir(k)+" kcal") : null));
-      } else if (temC){
-        slot.append(h("span",{class:"nome montada"}, "Refeição montada"));
-      } else {
-        slot.append(h("span",{class:"hint"}, "Sem refeição definida."));
-        slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Escolher"))); card.append(slot); return;
+      const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref));
+      const bT = iconeAcao(SVG_TROCAR, r ? "Trocar prato" : "Trocar refeição", () => trocaSlot(di, ref));
+      const bF = iconeAcao(SVG_PIN, x.lock ? "Desafixar" : "Fixar nesta semana", () => { x.lock = !x.lock; salvar(); renderPlano(); });
+      bF.classList.toggle("on", !!x.lock); bF.setAttribute("aria-pressed", x.lock ? "true" : "false");
+      if (r) slot.append(cardVerificada(r, [], "", null, [], [bT, bF]));
+      else if (temC) slot.append(h("div",{class:"recipe montada"}, h("div",{class:"cab-card"}, h("h3",{class:"titulo"}, "Refeição montada"), h("div",{class:"acoes"}, bT, bF))));
+      else { slot.append(h("div",{class:"recipe montada"}, h("div",{class:"cab-card"}, h("h3",{class:"titulo hint"}, "Sem refeição definida"), h("div",{class:"acoes"}, bT)))); card.append(slot); return; }
+      if (temC){
+        const linha = h("div",{class:"chips"});
+        x.c.forEach(cp => {
+          const inf = compInfo(ref, cp.g, cp.n), id = di+"|"+ref+"|"+cp.g, v = ingr(cp.n);
+          linha.append(h("button",{type:"button",class:"chip-comp"+(chipAberto===id?" aberto":""),"aria-expanded":chipAberto===id?"true":"false",onclick:() => { chipAberto = chipAberto===id ? null : id; renderPlano(); }},
+            (v===1?"♥ ":"")+cp.n, inf ? h("small",{}, " · "+inf.q) : null));
+        });
+        linha.append(iconeAcao(SVG_TROCAR_TODOS, "Outros itens", () => { x.c = sorteiaComp(ref, !r, r); salvar(); renderPlano(); }));
+        slot.append(linha);
+        const ab = x.c.find(cp => di+"|"+ref+"|"+cp.g===chipAberto);
+        if (ab){
+          const troca = () => { const o = ((COMP[ref]||{})[ab.g]||[]).filter(z => z.n!==ab.n && ingr(z.n)!==-1); if (o.length) ab.n = o[Math.floor(Math.random()*o.length)].n; };
+          const v = ingr(ab.n), bC = iconeAcao(SVG_CURTIR, v===1 ? "Tirar o curtir" : "Curtir este item", () => { if (v===1) delete state.prefs.ingr[ab.n]; else state.prefs.ingr[ab.n] = 1; salvar(); renderPlano(); });
+          const bN = iconeAcao(SVG_NAO, "Não curto: trocar e nunca mais sugerir", () => { state.prefs.ingr[ab.n] = -1; troca(); chipAberto = null; salvar(); renderPlano(); });
+          const bS = iconeAcao(SVG_TROCAR, "Substituir só este item", () => { troca(); chipAberto = null; salvar(); renderPlano(); });
+          bC.classList.toggle("on", v===1);
+          slot.append(h("div",{class:"pop-comp",role:"group","aria-label":"Ações para "+ab.n}, h("span",{}, ab.n), bC, bN, bS));
+        }
       }
-      if (temC) slot.append(h("div",{class:"chips"}, x.c.map(cp => { const inf = compInfo(ref, cp.g, cp.n);
-        return h("button",{type:"button",class:"chip-comp",title:"Toque para trocar este item",onclick:() => { const o = ((COMP[ref]||{})[cp.g]||[]).filter(z => z.n!==cp.n); if (o.length){ cp.n = o[Math.floor(Math.random()*o.length)].n; salvar(); renderPlano(); } }},
-          "+ "+cp.n, inf ? h("small",{}, " · "+inf.q) : null); })));
-      slot.append(h("div",{class:"acoes"},
-        h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, r ? "Trocar prato" : "Trocar refeição"),
-        h("button",{type:"button",onclick:() => { x.c = sorteiaComp(ref, !r, r); salvar(); renderPlano(); }}, "Outros itens"),
-        h("button",{type:"button","aria-pressed":x.lock?"true":"false",onclick:() => { x.lock = !x.lock; salvar(); renderPlano(); }}, x.lock ? "Fixado" : "Fixar")));
-      if (r && planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, cardVerificada(r, [], "", null, [])));
       card.append(slot);
     });
     if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias das receitas informadas: "+vir(Math.round(kc))+" kcal ("+nk+" de "+ativos.length+" refeições têm esse dado). Os complementos ainda não entram na conta."));
