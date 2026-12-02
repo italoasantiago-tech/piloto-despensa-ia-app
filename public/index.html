@@ -76,6 +76,11 @@ header.topo>div:first-child{min-width:0}
 .cfg-linha input[type=checkbox]{width:20px;height:20px}
 .cfg-linha select{min-height:40px;font-size:14px;padding:6px 8px}
 .cfg-linha.off{opacity:.6}
+.gostos{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.gostos summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.gostos .lbl{margin:10px 0 4px}
+.chip-comp.gosto.sim{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip-comp.gosto.nao{text-decoration:line-through;opacity:.6}
 .plano-dia h3{margin:0 0 6px;font-size:17px}
 .plano-slot{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
 .plano-slot:first-of-type{border-top:0}
@@ -400,6 +405,10 @@ input.inv,select.inv{border-color:var(--warn)}
         <p class="hint">Escolha quais refeições entram e o nível de cada uma. Nas simples, parte das refeições são montadas na hora, sem cozinhar. A semana não se limita ao que tem em casa.</p>
         <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e a origem de cada uma"></div>
         <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
+        <details class="gostos"><summary>Meus gostos (o que entra mais, o que nunca entra)</summary>
+          <p class="hint">Toque para alternar: gosto (♥), não gosto (✕) ou neutro. Quem você não gosta nunca entra, nem nas receitas.</p>
+          <div id="gostos"></div>
+        </details>
         <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
         <div class="status" id="stPlano" role="status" aria-live="polite"></div>
       </div>
@@ -449,7 +458,7 @@ const defaults = () => ({
   perfil:{sexo:"",idade:"",altura:"",peso:"",objetivos:[],restr:"",nao:"",kcal:"",prot:"",equip:["Fogão"]},
   despensa:[],
   compras:[],
-  prefs:{curtidas:[], rejeitadas:{}, favoritos:[]},
+  prefs:{curtidas:[], rejeitadas:{}, favoritos:[], ingr:{}},
   minhas:[],
   plano:{dias:[], desp:true, cfg:cfgPadrao()},
   pedido:{refeicao:"Almoço",nivel:"Variado"},
@@ -804,6 +813,7 @@ function sanear(salvo){
   d.compras = lista(salvo.compras, LIM.compras).filter(x => x && typeof x==="object" && typeof x.nome==="string" && x.nome.trim())
     .map(x => ({nome:txt(x.nome.trim(),60), ok:x.ok===true}));
   const pf = (salvo.prefs && typeof salvo.prefs==="object") ? salvo.prefs : {};
+  if (pf.ingr && typeof pf.ingr==='object' && !Array.isArray(pf.ingr)) for (const [k,v] of Object.entries(pf.ingr).slice(0,200)) if ((v===1 || v===-1) && k.length<=60) d.prefs.ingr[k] = v;
   d.prefs.curtidas = lista(pf.curtidas, LIM.curtidas).filter(k => typeof k==="string").map(k => k.slice(0,80));
   if (pf.rejeitadas && typeof pf.rejeitadas==="object" && !Array.isArray(pf.rejeitadas))
     for (const [k,v] of Object.entries(pf.rejeitadas)) if (typeof v==="number" && isFinite(v) && k.length<=80) d.prefs.rejeitadas[k] = v;
@@ -1216,7 +1226,7 @@ function atualizaContaFav(){
 const C = (n, q, ...i) => ({n, q, i: i.length ? i : [n.toLowerCase()]});
 const COMP = {
   "Café da manhã": {
-    bebida:[C("Café preto sem açúcar","1 xícara","café"),C("Chá sem açúcar","1 xícara","chá"),C("Leite desnatado","1 copo")],
+    bebida:[C("Café preto sem açúcar","1 xícara","café"),C("Chá sem açúcar","1 xícara","chá"),C("Café com leite desnatado","1 xícara","café","leite desnatado")],
     pao:[C("Pão integral","2 fatias"),C("Pão de forma light","2 fatias"),C("Tapioca","3 colheres de sopa","goma de tapioca"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca")],
     proteina:[C("Ovos mexidos","2 unidades","ovo"),C("Queijo branco","2 fatias"),C("Peito de peru","2 fatias"),C("Queijo minas","1 fatia de 30 g")],
     fruta:[C("Banana","1 média"),C("Mamão","1 fatia"),C("Maçã","1 unidade"),C("Melão","1 fatia"),C("Morango","1 xícara")]},
@@ -1230,7 +1240,7 @@ const COMP = {
     oleaginosa:[C("Castanha-do-pará","3 unidades"),C("Castanha-de-caju","6 unidades"),C("Amêndoas","½ punhado")],
     laticinio:[C("Iogurte natural","110 g"),C("Iogurte grego sem gordura","1 pote","iogurte grego"),C("Iogurte grego com mel","1 pote e 1 colher de sopa de mel","iogurte grego","mel")]},
   "Ceia": {
-    bebida:[C("Leite desnatado","1 copo"),C("Chá sem açúcar","1 xícara","chá")],
+    bebida:[C("Leite desnatado com cacau e canela","100 ml","leite desnatado","cacau em pó","canela"),C("Chá sem açúcar","1 xícara","chá")],
     carbo:[C("Tapioca com queijo minas","3 colheres de sopa e 1 fatia de 30 g","goma de tapioca","queijo minas"),C("Crepioca","2 ovos e 2 colheres de tapioca","ovo","goma de tapioca"),C("Pão integral com queijo branco","1 fatia e 1 fatia","pão integral","queijo branco")],
     fruta:[C("Maçã","1 média"),C("Pera","1 unidade"),C("Mamão","1 fatia")]}
 };
@@ -1247,9 +1257,9 @@ function sorteiaComp(ref, montada, rec){
   const cur = new Set(state.prefs.curtidas);
   return GRUPOS[montada ? "montada" : "receita"][ref].map(g => {
     let melhor = null, nota = -1;
-    const todas = COMP[ref][g], livres = rw.size ? todas.filter(c => !c.i.some(i => combinaItem(i, rw))) : todas;
+    const todas = COMP[ref][g].filter(c => ingr(c.n)!==-1).length ? COMP[ref][g].filter(c => ingr(c.n)!==-1) : COMP[ref][g], livres = rw.size ? todas.filter(c => !c.i.some(i => combinaItem(i, rw))) : todas;
     for (const c of (livres.length ? livres : todas)){
-      const n = Math.random()*2 + (dp.size && c.i.some(i => combinaItem(i, dp)) ? 2 : 0);
+      const n = Math.random()*2 + ingr(c.n)*3 + (dp.size && c.i.some(i => combinaItem(i, dp)) ? 2 : 0);
       if (n > nota){ nota = n; melhor = c; }
     }
     return {g, n:melhor.n};
@@ -1259,19 +1269,37 @@ function sorteiaComp(ref, montada, rec){
 const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|beijinho|doce de/i;
 const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
 const recPorChave = k => biblioteca().find(r => "L"+r.id===k) || null;
+/* Gostos por ingrediente: 1 = gosto, -1 = não gosto. Vale para complementos e para receitas que levam o ingrediente. */
+const ingr = n => state.prefs.ingr[n] || 0;
+const listaIngr = () => { const m = new Map(); for (const g of Object.values(COMP)) for (const op of Object.values(g)) for (const c of op) if (!m.has(c.n)) m.set(c.n, c); return [...m.values()]; };
+function recusaPorIngrediente(r){
+  const ruins = listaIngr().filter(c => ingr(c.n)===-1); if (!ruins.length) return false;
+  const rw = new Set(palavras((r.itens||[]).join("; ")));
+  return ruins.some(c => c.i.every(i => combinaItem(i, rw)));
+}
+const gostaDaReceita = r => { const rw = new Set(palavras((r.itens||[]).join("; "))); return listaIngr().filter(c => ingr(c.n)===1 && c.i.every(i => combinaItem(i, rw))).length; };
+/* Papel de cada receita na refeição. A etiqueta de refeição das receitas é solta (tem coxinha no almoço e brigadeiro na ceia),
+   então almoço, jantar, café e ceia só sorteiam o que faz sentido de verdade nesse horário. Receitas suas entram pela etiqueta. */
+const PAPEL = {
+  principal:[8,9,10,13,16,17,18,132,175,193,194,216,219,221,222,223,224,229,234,236],
+  "Café da manhã":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,23,24,25,131,134,137,138,142,144,146,172,177,178,180,181,182,184,185,186,187,195,206,207,226,229,232,236],
+  "Ceia":[11,12,14,19,23,26,28,30,33,198]
+};
 function poolSlot(ref){
   const principal = ref==="Almoço" || ref==="Jantar";
   return biblioteca().filter(r => {
-    const refs = r.ref || [];
-    if (!(principal ? refs.some(x => ["Almoço","Jantar","Marmita (lote)"].includes(x)) : refs.includes(ref))) return false;
-    if (ref!=="Lanche" && (/^Doces/.test(r.fonte||"") || DOCE.test(r.nome))) return false;
-    if (principal && LADO.test(r.nome)) return false;
+    const refs = r.ref || [], lista = principal ? PAPEL.principal : PAPEL[ref];
+    if (lista && !r.minha){ if (!lista.includes(r.id)) return false; }
+    else if (!(principal ? refs.some(x => ["Almoço","Jantar","Marmita (lote)"].includes(x)) : refs.includes(ref))) return false;
+    if (/^Doces/.test(r.fonte||"") || DOCE.test(r.nome) || LADO.test(r.nome)) return false;
+    if (recusaPorIngrediente(r)) return false;
     return !rejeitadaAtiva("L"+r.id);
   });
 }
 const slotsAtivos = () => SLOTS.filter(r => state.plano.cfg[r].on);
 function poolNivel(ref){
   const pool = poolSlot(ref), nv = ["Simples","Médio","Complexo"].includes(state.plano.cfg[ref].tipo) ? state.plano.cfg[ref].tipo : "", so = nv ? pool.filter(r => r.nivel===nv) : pool;
+  if (nv==='Complexo' && so.length < 4) return pool.filter(r => r.nivel==='Complexo' || r.nivel==='Médio');
   return so.length ? so : pool;
 }
 function escolhePlano(ref, usados){
@@ -1281,7 +1309,7 @@ function escolhePlano(ref, usados){
   let melhor = null, nota = -1e9;
   for (const r of pool){
     const k = "L"+r.id; let n = Math.random()*3 - (usados.get(k)||0)*10;
-    if (cur.has(k)) n += 2; if (fav.has(k)) n += 3;
+    if (cur.has(k)) n += 2; if (fav.has(k)) n += 3; n += Math.min(3, gostaDaReceita(r)*1.5);
     if (state.plano.desp && dp.size){ const e = essenciais(r); if (e.length) n += 4 * e.filter(i => combinaItem(i, dp)).length / e.length; }
     if (n > nota){ nota = n; melhor = r; }
   }
@@ -1310,6 +1338,16 @@ function montarSemana(){
 function trocaSlot(di, ref){ preencheSlot(di, ref, true); salvar(); renderPlano(); }
 const planoAbertos = new Set();
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
+function montaGostos(){
+  const box = $("#gostos"); if (!box) return; box.textContent = "";
+  const grupos = new Map();
+  for (const [ref, gs] of Object.entries(COMP)){ if (ref==="Jantar") continue; for (const [g, op] of Object.entries(gs)) for (const c of op){ const rot = ({bebida:"Bebidas",pao:"Pães e tapioca",proteina:"Proteínas",fruta:"Frutas",base:"Bases",leguminosa:"Leguminosas",salada:"Saladas e legumes",oleaginosa:"Oleaginosas",laticinio:"Iogurtes",carbo:"Ceia"})[g]||g; if (!grupos.has(rot)) grupos.set(rot, new Map()); grupos.get(rot).set(c.n, c); } }
+  for (const [rot, m] of grupos){
+    box.append(h("p",{class:"lbl"}, rot));
+    box.append(h("div",{class:"chips"}, [...m.keys()].map(n => { const v = ingr(n);
+      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, (v===1?"♥ ":v===-1?"✕ ":"")+n); })));
+  }
+}
 function montaCfgPlano(){
   const g = $("#planCfg"); g.textContent = "";
   for (const ref of SLOTS){
@@ -1323,10 +1361,9 @@ function montaCfgPlano(){
     g.append(h("div",{class:"cfg-linha"+(c.on?"":" off")}, h("label",{for:id}, cb, h("span",{}, ref)), sel));
   }
 }
-const tagOrigem = r => r.minha ? "Minha" : (r.autora ? "E-book" : "Dayane");
 function renderPlano(){
   const box = $("#planoDias"); box.textContent = "";
-  $("#planDesp").checked = state.plano.desp; montaCfgPlano();
+  $("#planDesp").checked = state.plano.desp; montaCfgPlano(); montaGostos();
   if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar os 7 dias.")); return; }
   const ativos = slotsAtivos();
   state.plano.dias.forEach((d, di) => {
@@ -1339,9 +1376,9 @@ function renderPlano(){
       const temC = (x.c||[]).length > 0;
       if (r){
         slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }},
-          r.nome, " ", h("span",{class:"tag-origem"}, tagOrigem(r)), k ? h("span",{class:"kc"}, " · "+vir(k)+" kcal") : null));
+          r.nome, k ? h("span",{class:"kc"}, " · "+vir(k)+" kcal") : null));
       } else if (temC){
-        slot.append(h("span",{class:"nome montada"}, "Refeição montada ", h("span",{class:"tag-origem"}, "sem cozinhar")));
+        slot.append(h("span",{class:"nome montada"}, "Refeição montada"));
       } else {
         slot.append(h("span",{class:"hint"}, "Sem refeição definida."));
         slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Escolher"))); card.append(slot); return;
