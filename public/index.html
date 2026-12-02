@@ -96,6 +96,8 @@ header.topo>div:first-child{min-width:0}
 .plano-slot .kc{font-weight:600;color:var(--muted);font-size:14px}
 .itens-dayane{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:2px}
 .plano-slot .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mini-ico svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.chip-comp.gosto.nao .mini-ico{text-decoration:none}
 .chip-comp small{color:var(--muted);font-size:12px}
 .chip-comp{min-height:34px;padding:2px 10px;font-size:14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
 .plano-slot .detalhe{grid-column:1/-1}
@@ -408,7 +410,7 @@ input.inv,select.inv{border-color:var(--warn)}
         <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e a origem de cada uma"></div>
         <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
         <details class="gostos"><summary>Meus gostos (o que entra mais, o que nunca entra)</summary>
-          <p class="hint">Toque para alternar: gosto (♥), não gosto (✕) ou neutro. Quem você não gosta nunca entra, nem nas receitas.</p>
+          <p class="hint">Toque para alternar entre curtir, não curtir e neutro. O que você não curte nunca entra, nem nas receitas.</p>
           <div id="gostos"></div>
         </details>
         <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
@@ -1344,6 +1346,7 @@ let chipAberto = null;
 const SVG_TROCAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></svg>';
 const SVG_TROCAR_TODOS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
 const SVG_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
+function iconeMini(svg){ const e = h("span",{class:"mini-ico"}); e.innerHTML = svg; return e; }
 function iconeAcao(svg, rotulo, fn){ const b = h("button",{type:"button",class:"acao","aria-label":rotulo,title:rotulo}); b.innerHTML = svg; b.addEventListener("click", fn); return b; }
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
 function montaGostos(){
@@ -1353,7 +1356,7 @@ function montaGostos(){
   for (const [rot, m] of grupos){
     box.append(h("p",{class:"lbl"}, rot));
     box.append(h("div",{class:"chips"}, [...m.keys()].map(n => { const v = ingr(n);
-      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, (v===1?"♥ ":v===-1?"✕ ":"")+n); })));
+      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, v===1 ? iconeMini(SVG_CURTIR) : v===-1 ? iconeMini(SVG_NAO) : null, n); })));
   }
 }
 function montaCfgPlano(){
@@ -1392,7 +1395,7 @@ function renderPlano(){
         x.c.forEach(cp => {
           const inf = compInfo(ref, cp.g, cp.n), id = di+"|"+ref+"|"+cp.g, v = ingr(cp.n);
           linha.append(h("button",{type:"button",class:"chip-comp"+(chipAberto===id?" aberto":""),"aria-expanded":chipAberto===id?"true":"false",onclick:() => { chipAberto = chipAberto===id ? null : id; renderPlano(); }},
-            (v===1?"♥ ":"")+cp.n, inf ? h("small",{}, " · "+inf.q) : null));
+            v===1 ? iconeMini(SVG_CURTIR) : null, cp.n, inf ? h("small",{}, " · "+inf.q) : null));
         });
         linha.append(iconeAcao(SVG_TROCAR_TODOS, "Outros itens", () => { x.c = sorteiaComp(ref, !r, r); salvar(); renderPlano(); }));
         slot.append(linha);
