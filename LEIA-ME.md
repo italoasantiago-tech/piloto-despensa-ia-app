@@ -21,7 +21,8 @@ Pelo site do GitHub: *Add file → Create new file*, digite `public/index.html` 
 | `ANTHROPIC_API_KEY` | A chave da Anthropic (você já tem). |
 | `CODIGOS_ACESSO` | Os códigos, separados por vírgula. Ex.: `ana-7391,beto-2845,carla-1067`. Use pelo menos 6 caracteres. Maiúsculas e minúsculas não importam. |
 | `LIMITE_HORA` | (opcional) Quantas chamadas de IA por hora cada código pode fazer. Padrão 60. |
-| `LIMITE_DIA` | (opcional) Teto de chamadas por dia, somando todos. Padrão 800. É o seu freio de custo. |
+| `LIMITE_DIA` | (opcional) Chamadas de IA por dia que cada código pode fazer. Padrão 300. |
+| `LIMITE_DIA_TOTAL` | (opcional) Teto de chamadas por dia somando todos os códigos. Padrão 800. É o seu freio de custo. |
 
 As variáveis do WhatsApp podem continuar ou ser apagadas; sem elas o WhatsApp simplesmente fica desligado. Se você deixar só parte delas, o servidor avisa e não liga.
 
