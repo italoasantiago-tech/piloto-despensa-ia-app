@@ -77,6 +77,8 @@ header.topo>div:first-child{min-width:0}
 .plano-slot .nome{background:none;border:0;text-align:left;padding:6px 0;font-weight:600;min-height:40px;color:var(--ink)}
 .plano-slot .acoes{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
 .plano-slot .acoes button{min-height:36px;padding:4px 12px;font-size:14px}
+.plano-slot .chips{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+.chip-comp{min-height:34px;padding:2px 10px;font-size:14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
 .plano-slot .detalhe{grid-column:1/-1}
 .plano-tot{font-size:13px;color:var(--muted);margin:6px 0 0}
 label.chk{display:flex;gap:8px;align-items:flex-start;font-size:15px}
@@ -803,7 +805,7 @@ function sanear(salvo){
   d.plano.desp = spl.desp!==false;
   d.plano.dias = lista(spl.dias, 7).map(dia => {
     const o = {};
-    for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true} : {k:null, lock:false}; }
+    for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true, c:lista(x.c, 6).filter(y => y && compInfo(ref, y.g, y.n)).map(y => ({g:y.g, n:y.n}))} : {k:null, lock:false, c:[]}; }
     return o;
   });
   const sd = (salvo.pedido && typeof salvo.pedido==="object") ? salvo.pedido : {};
@@ -1192,6 +1194,23 @@ function atualizaContaFav(){
   const b = $("#contFav"); if (b){ b.textContent = state.prefs.favoritos.length; b.toggleAttribute("data-zero", !state.prefs.favoritos.length); }
 }
 
+
+/* Complementos que montam a refeição completa (n = nome, i = itens para a lista de compras) */
+const COMP = {
+  "Café da manhã": {bebida:[{n:"Café preto sem açúcar",i:["café"]},{n:"Chá sem açúcar",i:["chá"]},{n:"Leite desnatado",i:["leite desnatado"]}],
+    fruta:[{n:"Mamão",i:["mamão"]},{n:"Banana",i:["banana"]},{n:"Melão",i:["melão"]},{n:"Morango",i:["morango"]},{n:"Laranja",i:["laranja"]}],
+    extra:[{n:"Iogurte natural com aveia e mel",i:["iogurte natural","aveia","mel"]},{n:"Queijo minas",i:["queijo minas"]},{n:"Ovo cozido",i:["ovo"]}]},
+  "Almoço": {base:[{n:"Arroz integral",i:["arroz integral"]},{n:"Batata-doce cozida",i:["batata-doce"]},{n:"Quinoa",i:["quinoa"]}],
+    leguminosa:[{n:"Feijão",i:["feijão"]},{n:"Lentilha",i:["lentilha"]},{n:"Grão-de-bico",i:["grão-de-bico"]}],
+    salada:[{n:"Salada de folhas",i:["alface","rúcula"]},{n:"Tomate e pepino",i:["tomate","pepino"]},{n:"Brócolis no vapor",i:["brócolis"]},{n:"Cenoura e abobrinha refogadas",i:["cenoura","abobrinha"]}]},
+  "Lanche": {fruta:[{n:"Maçã",i:["maçã"]},{n:"Pera",i:["pera"]},{n:"Banana com aveia",i:["banana","aveia"]},{n:"Mamão",i:["mamão"]}],
+    bebida:[{n:"Café preto sem açúcar",i:["café"]},{n:"Chá sem açúcar",i:["chá"]},{n:"Iogurte natural",i:["iogurte natural"]}]}
+};
+COMP["Jantar"] = COMP["Almoço"];
+const compInfo = (ref, g, n) => ((COMP[ref]||{})[g]||[]).find(c => c.n===n) || null;
+function sorteiaComp(ref, usadosG){
+  return Object.entries(COMP[ref]||{}).map(([g, op]) => { const o = op.filter(c => c.n!==(usadosG||{})[g]); const c = o[Math.floor(Math.random()*o.length)]; return {g, n:c.n}; });
+}
 /* ---------- planejamento da semana (sem IA: usa as receitas do catálogo) ---------- */
 const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|beijinho|doce de/i;
 const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
@@ -1225,15 +1244,15 @@ function usadosNoPlano(exceto){
   return u;
 }
 function montarSemana(){
-  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, {k:null, lock:false}])));
+  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, {k:null, lock:false, c:[]}])));
   state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock) d[ref].k = null; }));
-  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock) d[ref].k = escolhePlano(ref, usadosNoPlano()); }));
+  state.plano.dias.forEach(d => SLOTS.forEach(ref => { if (!d[ref].lock){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } }));
   salvar(); renderPlano();
 }
 function trocaSlot(di, ref){
   const x = state.plano.dias[di][ref], antes = x.k, u = usadosNoPlano([di, ref]);
   if (antes) u.set(antes, (u.get(antes)||0)+5);
-  x.k = escolhePlano(ref, u) || antes; salvar(); renderPlano();
+  x.k = escolhePlano(ref, u) || antes; x.c = sorteiaComp(ref); salvar(); renderPlano();
 }
 const planoAbertos = new Set();
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
@@ -1251,8 +1270,10 @@ function renderPlano(){
       if (!r){ slot.append(h("span",{class:"hint"}, x.k ? "Receita não encontrada. Toque em Trocar." : "Sem receita para esta refeição."));
         slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"))); card.append(slot); return; }
       slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }}, r.nome + (k ? " · "+vir(k)+" kcal" : "")));
+      if ((x.c||[]).length) slot.append(h("div",{class:"chips"}, x.c.map((cp, ci) => h("button",{type:"button",class:"chip-comp",title:"Toque para trocar este complemento",onclick:() => { const o = ((COMP[ref]||{})[cp.g]||[]).filter(z => z.n!==cp.n); if (o.length){ cp.n = o[Math.floor(Math.random()*o.length)].n; salvar(); renderPlano(); } }}, "+ "+cp.n))));
       slot.append(h("div",{class:"acoes"},
         h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"),
+        h("button",{type:"button",onclick:() => { x.c = sorteiaComp(ref); salvar(); renderPlano(); }}, "Outros complementos"),
         h("button",{type:"button","aria-pressed":x.lock?"true":"false",onclick:() => { x.lock = !x.lock; salvar(); renderPlano(); }}, x.lock ? "Fixado" : "Fixar")));
       if (planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, cardVerificada(r, [], "", null, [])));
       card.append(slot);
@@ -1268,6 +1289,7 @@ function listaDaSemana(){
     const r = d[ref].k && recPorChave(d[ref].k); if (!r || vistos.has(r.id)) return; vistos.add(r.id);
     essenciais(r).filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i));
   }));
+  state.plano.dias.forEach(d => SLOTS.forEach(ref => (d[ref].c||[]).forEach(cp => { const inf = compInfo(ref, cp.g, cp.n); if (inf) inf.i.filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i)); })));
   return falta;
 }
 $("#btnPlanGerar").addEventListener("click", () => { montarSemana(); setStatus($("#stPlano"), "Semana montada. Toque num prato para ver a receita."); });
