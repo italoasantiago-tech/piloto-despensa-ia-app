@@ -71,7 +71,7 @@ header.topo>div:first-child{min-width:0}
   .sub{font-size:14px}
 }
 .cfg-plano{display:flex;flex-direction:column;gap:8px}
-.cfg-linha{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.cfg-linha{display:grid;grid-template-columns:1fr 168px;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
 .cfg-linha label{display:flex;gap:10px;align-items:center;font-weight:600;min-height:40px}
 .cfg-linha input[type=checkbox]{width:20px;height:20px}
 .cfg-linha select{min-height:40px;font-size:14px;padding:6px 8px}
@@ -83,6 +83,10 @@ header.topo>div:first-child{min-width:0}
 .plano-slot .nome{background:none;border:0;text-align:left;padding:6px 0;font-weight:600;min-height:40px;color:var(--ink)}
 .plano-slot .acoes{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
 .plano-slot .acoes button{min-height:36px;padding:4px 12px;font-size:14px}
+.selo-dayane{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.plano-slot .kc{font-weight:600;color:var(--muted);font-size:14px}
+.plano-slot .resumo{grid-column:2;margin:0;font-size:14px;color:var(--muted)}
+.itens-dayane{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:2px}
 .plano-slot .chips{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
 .chip-comp{min-height:34px;padding:2px 10px;font-size:14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
 .plano-slot .detalhe{grid-column:1/-1}
@@ -391,8 +395,8 @@ input.inv,select.inv{border-color:var(--warn)}
     </section>
     <section class="pane" id="panePlano" aria-label="Planejamento da semana">
       <div class="box">
-        <p class="hint">Escolha quais refeições entram e o nível de cada uma. A semana não se limita ao que tem em casa.</p>
-        <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e nível de cada uma"></div>
+        <p class="hint">Escolha quais refeições entram e de onde vêm: o cardápio da Dayane ou as receitas do app, no nível que quiser. A semana não se limita ao que tem em casa.</p>
+        <div class="cfg-plano" id="planCfg" role="group" aria-label="Refeições da semana e a origem de cada uma"></div>
         <label class="chk"><input type="checkbox" id="planDesp"> Dar preferência a receitas com o que já tenho na despensa</label>
         <div class="row"><button type="button" class="primary" id="btnPlanGerar">Montar a semana</button><button type="button" id="btnPlanLista">Lista de compras da semana</button></div>
         <div class="status" id="stPlano" role="status" aria-live="polite"></div>
@@ -426,7 +430,7 @@ input.inv,select.inv{border-color:var(--warn)}
 const $ = (s) => document.querySelector(s);
 
 const EQUIP = ["Fogão","Airfryer","Micro-ondas","Forno","Panela de pressão","Liquidificador"];
-const SLOTS = ["Café da manhã","Almoço","Lanche","Jantar"];
+const SLOTS = ["Café da manhã","Almoço","Lanche","Jantar","Ceia"];
 const DIAS_SEM = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
 const REFEICOES = ["Café da manhã","Almoço","Lanche","Jantar","Ceia"];
 const OBJETIVOS = ["Emagrecer","Ganhar massa muscular","Definir o corpo","Manter o peso","Comer mais saudável"];
@@ -437,8 +441,8 @@ const NIVEIS = [
   {id:"Variado", dica:"Variado: uma receita simples, uma média e uma complexa, para você escolher conforme o ânimo."}
 ];
 
-const NIVEIS_PLANO = [["","Qualquer nível"],["Simples","Simples"],["Médio","Médio"],["Complexo","Elaborado"]];
-function cfgPadrao(){ return {"Café da manhã":{on:true,nivel:""},"Almoço":{on:true,nivel:""},"Lanche":{on:true,nivel:""},"Jantar":{on:true,nivel:""}}; }
+const TIPOS_PLANO = [["dayane","Cardápio da Dayane"],["","Receita (qualquer)"],["Simples","Receita simples"],["Médio","Receita média"],["Complexo","Receita elaborada"]];
+function cfgPadrao(){ return {"Café da manhã":{on:true,tipo:"dayane"},"Almoço":{on:true,tipo:"dayane"},"Lanche":{on:true,tipo:"dayane"},"Jantar":{on:true,tipo:"dayane"},"Ceia":{on:false,tipo:"dayane"}}; }
 const defaults = () => ({
   perfil:{sexo:"",idade:"",altura:"",peso:"",objetivos:[],restr:"",nao:"",kcal:"",prot:"",equip:["Fogão"]},
   despensa:[],
@@ -812,10 +816,11 @@ function sanear(salvo){
   d.minhas = lista(salvo.minhas, LIM.minhas).map(validarReceita2).filter(Boolean);
   const spl = (salvo.plano && typeof salvo.plano==="object") ? salvo.plano : {};
   d.plano.desp = spl.desp!==false;
-  for (const ref of SLOTS){ const c = spl.cfg && spl.cfg[ref]; if (c && typeof c==="object"){ d.plano.cfg[ref].on = c.on!==false; if (NIVEIS_PLANO.some(n => n[0]===c.nivel)) d.plano.cfg[ref].nivel = c.nivel; } }
+  for (const ref of SLOTS){ const c = spl.cfg && spl.cfg[ref]; if (c && typeof c==="object"){ d.plano.cfg[ref].on = c.on!==false; if (TIPOS_PLANO.some(n => n[0]===c.tipo)) d.plano.cfg[ref].tipo = c.tipo; } }
   d.plano.dias = lista(spl.dias, 7).map(dia => {
     const o = {};
-    for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true, c:lista(x.c, 6).filter(y => y && compInfo(ref, y.g, y.n)).map(y => ({g:y.g, n:y.n}))} : {k:null, lock:false, c:[]}; }
+    for (const ref of SLOTS){ const x = dia && dia[ref]; o[ref] = (x && typeof x.k==="string" && /^L\d{1,6}$/.test(x.k)) ? {k:x.k, lock:x.lock===true, m:0, c:lista(x.c, 6).filter(y => y && compInfo(ref, y.g, y.n)).map(y => ({g:y.g, n:y.n}))} : {k:null, lock:false, m:0, c:[]};
+      if (x && [1,2,3].includes(x.m) && !o[ref].k){ o[ref].m = x.m; o[ref].lock = x.lock===true; } }
     return o;
   });
   const sd = (salvo.pedido && typeof salvo.pedido==="object") ? salvo.pedido : {};
@@ -1217,6 +1222,10 @@ const COMP = {
     bebida:[{n:"Café preto sem açúcar",i:["café"]},{n:"Chá sem açúcar",i:["chá"]},{n:"Iogurte natural",i:["iogurte natural"]}]}
 };
 COMP["Jantar"] = COMP["Almoço"];
+COMP["Ceia"] = {bebida:[{n:"Leite desnatado",i:["leite desnatado"]},{n:"Chá sem açúcar",i:["chá"]}], fruta:[{n:"Maçã",i:["maçã"]},{n:"Pera",i:["pera"]},{n:"Mamão",i:["mamão"]}]};
+/* Cardápio da nutricionista Dayane Mello (3 opções por refeição). it = [alimento, quantidade, nome para a lista de compras ("" = não comprar)] */
+const CARDAPIO = [{"op": 1, "ref": "Café da manhã", "kcal": 306, "it": [["Suco de laranja", "1 copo americano", "laranja"], ["Chia", "1 colher de sobremesa"], ["Gengibre", "1 colher de chá"], ["Pão de forma light", "2 fatias"], ["Peito de peru", "2 fatias"], ["Manteiga", "1 ponta de faca"], ["Geleia sem açúcar", "1 ponta de faca"]]}, {"op": 1, "ref": "Almoço", "kcal": 548, "it": [["Arroz", "2 colheres de servir"], ["Feijão carioca", "1 concha pequena", "feijão"], ["Salada de verdura crua", "meio prato cheio", "alface"], ["Agrião cozido", "½ colher de servir", "agrião"], ["Patinho cozido", "120 g", "patinho"], ["Vinagrete", "2 colheres de sopa", "tomate"], ["Suco de melancia", "1 copo americano", "melancia"], ["Hortelã (opcional)", "a gosto", ""]]}, {"op": 1, "ref": "Lanche", "kcal": 271, "it": [["Castanha-do-pará", "3 unidades"], ["Banana", "1 unidade"], ["Maçã", "1 unidade"], ["Iogurte natural", "110 g"], ["Uva-passa", "1 colher de sobremesa"]]}, {"op": 1, "ref": "Jantar", "kcal": 525, "it": [["Alface", "2 folhas"], ["Vinagrete", "1 colher de sopa", "tomate"], ["Azeite de oliva", "1 colher de sopa"], ["Frango grelhado", "60 g", "frango"], ["Arroz", "4 colheres de sopa"], ["Lentilha cozida", "½ colher de servir", "lentilha"], ["Batata-doce cozida", "1 unidade pequena", "batata-doce"], ["Suco de maracujá", "1 copo americano", "maracujá"], ["Gelatina de ágar-ágar", "1 potinho pequeno", "ágar-ágar"]]}, {"op": 1, "ref": "Ceia", "kcal": 420, "it": [["Leite desnatado", "100 ml"], ["Cacau em pó", "1 colher de chá"], ["Canela", "1 colher de chá"], ["Aveia em flocos", "1 colher de sobremesa"], ["Mel", "1 colher de sopa"], ["Tapioca", "3 colheres de sopa", "goma de tapioca"], ["Queijo minas", "1 fatia de 30 g"], ["Suco de uva integral", "110 ml", "uva integral"]]}, {"op": 2, "ref": "Café da manhã", "kcal": 425, "it": [["Leite desnatado", "100 ml"], ["Abacate", "1 colher de sopa"], ["Mel", "1 colher de chá"], ["Chia", "1 colher de sopa"], ["Cacau em pó", "1 colher de chá"], ["Pão de forma integral", "2 fatias"], ["Queijo branco", "2 fatias"], ["Patê de ricota", "1 ponta de faca", "ricota"], ["Geleia sem açúcar", "1 ponta de faca"]]}, {"op": 2, "ref": "Almoço", "kcal": 496, "it": [["Arroz", "2 colheres de servir"], ["Feijão carioca", "1 concha pequena", "feijão"], ["Salada de verdura crua", "meio prato cheio", "alface"], ["Ervilha", "½ colher de servir"], ["Almôndega na airfryer", "100 g", "carne moída"], ["Vinagrete", "2 colheres de sopa", "tomate"], ["Suco de melão", "1 copo americano", "melão"], ["Hortelã (opcional)", "a gosto", ""]]}, {"op": 2, "ref": "Lanche", "kcal": 279, "it": [["Castanha-de-caju", "6 unidades"], ["Uva", "1 cacho pequeno"], ["Maçã", "1 unidade"], ["Iogurte grego", "1 pote"], ["Tâmara", "2 unidades"]]}, {"op": 2, "ref": "Jantar", "kcal": 540, "it": [["Rúcula", "1 prato de sobremesa"], ["Vinagrete", "1 colher de sopa", "tomate"], ["Azeite de oliva", "1 colher de sobremesa"], ["Salmão grelhado", "50 g", "salmão"], ["Macarrão integral", "4 colheres de sopa"], ["Lentilha cozida", "½ colher de servir", "lentilha"], ["Batata-doce cozida", "1 unidade pequena", "batata-doce"], ["Suco de morango", "1 copo americano", "morango"], ["Goiabada", "1 pedaço pequeno (15 g)"]]}, {"op": 2, "ref": "Ceia", "kcal": 367, "it": [["Ovo", "2 unidades (crepioca)"], ["Tapioca", "2 colheres de sopa", "goma de tapioca"], ["Queijo minas", "1 fatia de 30 g"], ["Suco de laranja integral", "130 ml", "laranja"]]}, {"op": 3, "ref": "Café da manhã", "kcal": 555, "it": [["Pão integral", "2 fatias"], ["Ovos mexidos", "2 unidades", "ovo"], ["Queijo branco", "1 fatia"], ["Suco de laranja natural", "1 copo", "laranja"], ["Banana", "1 média"]]}, {"op": 3, "ref": "Almoço", "kcal": 593, "it": [["Peito de frango grelhado", "150 g", "peito de frango"], ["Arroz", "¾ de xícara"], ["Feijão carioca", "½ xícara", "feijão"], ["Salada de alface e tomate", "1 xícara", "alface"], ["Tomate", "na salada"], ["Azeite", "1 colher de chá"]]}, {"op": 3, "ref": "Lanche", "kcal": 310, "it": [["Iogurte grego sem gordura", "1 unidade"], ["Mel", "1 colher de sopa"], ["Maçã", "1 média"], ["Amêndoas", "½ punhado"]]}, {"op": 3, "ref": "Jantar", "kcal": 409, "it": [["Filé de peixe assado", "150 g", "filé de peixe"], ["Quinoa cozida", "½ xícara", "quinoa"], ["Brócolis cozido", "1 xícara", "brócolis"], ["Azeite", "1 colher de chá"]]}, {"op": 3, "ref": "Ceia", "kcal": 240, "it": [["Leite desnatado", "1 copo"], ["Maçã", "1 média"], ["Pasta de amendoim", "1 colher de sopa"]]}];
+const cardapioDe = (ref, op) => CARDAPIO.find(c => c.ref===ref && c.op===op) || null;
 const compInfo = (ref, g, n) => ((COMP[ref]||{})[g]||[]).find(c => c.n===n) || null;
 function sorteiaComp(ref, usadosG){
   return Object.entries(COMP[ref]||{}).map(([g, op]) => { const o = op.filter(c => c.n!==(usadosG||{})[g]); const c = o[Math.floor(Math.random()*o.length)]; return {g, n:c.n}; });
@@ -1237,7 +1246,7 @@ function poolSlot(ref){
 }
 const slotsAtivos = () => SLOTS.filter(r => state.plano.cfg[r].on);
 function poolNivel(ref){
-  const pool = poolSlot(ref), nv = state.plano.cfg[ref].nivel, so = nv ? pool.filter(r => r.nivel===nv) : pool;
+  const pool = poolSlot(ref), nv = ["Simples","Médio","Complexo"].includes(state.plano.cfg[ref].tipo) ? state.plano.cfg[ref].tipo : "", so = nv ? pool.filter(r => r.nivel===nv) : pool;
   return so.length ? so : pool;
 }
 function escolhePlano(ref, usados){
@@ -1258,17 +1267,28 @@ function usadosNoPlano(exceto){
   state.plano.dias.forEach((d, di) => slotsAtivos().forEach(ref => { const x = d[ref]; if (x.k && !(exceto && exceto[0]===di && exceto[1]===ref)) u.set(x.k, (u.get(x.k)||0)+1); }));
   return u;
 }
+function novoSlot(){ return {k:null, lock:false, m:0, c:[]}; }
+function preencheSlot(di, ref, trocando){
+  const x = state.plano.dias[di][ref], tipo = state.plano.cfg[ref].tipo;
+  if (tipo==="dayane"){
+    const cont = {1:0,2:0,3:0};
+    state.plano.dias.forEach((d, j) => { if (j!==di && d[ref].m) cont[d[ref].m]++; });
+    let ops = [1,2,3].filter(o => !(trocando && o===x.m));
+    const min = Math.min(...ops.map(o => cont[o])); ops = ops.filter(o => cont[o]===min);
+    x.m = ops[Math.floor(Math.random()*ops.length)]; x.k = null; x.c = [];
+    return;
+  }
+  const antes = x.k, u = usadosNoPlano([di, ref]);
+  if (trocando && antes) u.set(antes, (u.get(antes)||0)+5);
+  x.k = escolhePlano(ref, u) || (trocando ? antes : null); x.m = 0; x.c = sorteiaComp(ref);
+}
 function montarSemana(){
-  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, {k:null, lock:false, c:[]}])));
-  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock) d[ref].k = null; }));
-  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } }));
+  if (state.plano.dias.length!==7) state.plano.dias = DIAS_SEM.map(() => Object.fromEntries(SLOTS.map(r => [r, novoSlot()])));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { if (!d[ref].lock){ d[ref].k = null; d[ref].m = 0; } }));
+  state.plano.dias.forEach((d, di) => slotsAtivos().forEach(ref => { if (!d[ref].lock) preencheSlot(di, ref, false); }));
   salvar(); renderPlano();
 }
-function trocaSlot(di, ref){
-  const x = state.plano.dias[di][ref], antes = x.k, u = usadosNoPlano([di, ref]);
-  if (antes) u.set(antes, (u.get(antes)||0)+5);
-  x.k = escolhePlano(ref, u) || antes; x.c = sorteiaComp(ref); salvar(); renderPlano();
-}
+function trocaSlot(di, ref){ preencheSlot(di, ref, true); salvar(); renderPlano(); }
 const planoAbertos = new Set();
 function kcalPorcao(r){ return r && r.kcal && baseDaPorcao(r.porcao)==="porção" ? r.kcal : null; }
 function montaCfgPlano(){
@@ -1276,29 +1296,45 @@ function montaCfgPlano(){
   for (const ref of SLOTS){
     const c = state.plano.cfg[ref], id = "pc-"+SLOTS.indexOf(ref);
     const cb = h("input",{type:"checkbox",id,"aria-label":"Incluir "+ref}); cb.checked = c.on;
-    const sel = h("select",{"aria-label":"Nível de "+ref}, NIVEIS_PLANO.map(([v,t]) => h("option",{value:v}, t))); sel.value = c.nivel; sel.disabled = !c.on;
+    const sel = h("select",{"aria-label":"Tipo de "+ref}, TIPOS_PLANO.map(([v,t]) => h("option",{value:v}, t))); sel.value = c.tipo; sel.disabled = !c.on;
     cb.addEventListener("change", () => { c.on = cb.checked; sel.disabled = !c.on;
-      if (c.on && state.plano.dias.length===7) state.plano.dias.forEach(d => { if (!d[ref].k){ d[ref].k = escolhePlano(ref, usadosNoPlano()); d[ref].c = sorteiaComp(ref); } });
+      if (c.on && state.plano.dias.length===7) state.plano.dias.forEach((d, di) => { if (!d[ref].k && !d[ref].m) preencheSlot(di, ref, false); });
       salvar(); renderPlano(); });
-    sel.addEventListener("change", () => { c.nivel = sel.value; salvar(); setStatus($("#stPlano"), "Nível salvo. Toque em Montar a semana para aplicar (pratos fixados não mudam)."); });
+    sel.addEventListener("change", () => { c.tipo = sel.value; salvar(); setStatus($("#stPlano"), "Salvo. Toque em Montar a semana para aplicar (refeições fixadas não mudam)."); });
     g.append(h("div",{class:"cfg-linha"+(c.on?"":" off")}, h("label",{for:id}, cb, h("span",{}, ref)), sel));
   }
+}
+function slotDayane(x, ref, di, ch){
+  const c = cardapioDe(ref, x.m); if (!c) return null;
+  const resumo = c.it.filter(i => i[2]!=="").map(i => i[0]).join(" · ");
+  const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref==="Café da manhã" ? "Café" : ref));
+  slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }},
+    h("span",{class:"selo-dayane"}, "Dayane · opção "+x.m), " ", h("span",{class:"kc"}, vir(c.kcal)+" kcal")));
+  slot.append(h("p",{class:"resumo"}, resumo));
+  slot.append(h("div",{class:"acoes"},
+    h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar opção"),
+    h("button",{type:"button","aria-pressed":x.lock?"true":"false",onclick:() => { x.lock = !x.lock; salvar(); renderPlano(); }}, x.lock ? "Fixado" : "Fixar")));
+  if (planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, h("ul",{class:"itens-dayane"}, c.it.map(i => h("li",{}, h("b",{}, i[0]), " — "+i[1])))));
+  return slot;
 }
 function renderPlano(){
   const box = $("#planoDias"); box.textContent = "";
   $("#planDesp").checked = state.plano.desp; montaCfgPlano();
-  if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar café, almoço, lanche e jantar dos 7 dias.")); return; }
+  if (state.plano.dias.length!==7){ box.append(h("p",{class:"hint vazio"},"Toque em Montar a semana para gerar os 7 dias.")); return; }
+  const ativos = slotsAtivos();
   state.plano.dias.forEach((d, di) => {
     const card = h("article",{class:"recipe plano-dia"}, h("h3",{}, DIAS_SEM[di]));
     let kc = 0, nk = 0;
-    slotsAtivos().forEach(ref => {
-      const x = d[ref], r = x.k ? recPorChave(x.k) : null, ch = di+"|"+ref;
+    ativos.forEach(ref => {
+      const x = d[ref], ch = di+"|"+ref;
+      if (x.m){ const c = cardapioDe(ref, x.m); if (c){ kc += c.kcal; nk++; } const sl = slotDayane(x, ref, di, ch); if (sl){ card.append(sl); return; } }
+      const r = x.k ? recPorChave(x.k) : null;
       const k = kcalPorcao(r); if (k){ kc += k; nk++; }
       const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref==="Café da manhã" ? "Café" : ref));
-      if (!r){ slot.append(h("span",{class:"hint"}, x.k ? "Receita não encontrada. Toque em Trocar." : "Sem receita para esta refeição."));
-        slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"))); card.append(slot); return; }
+      if (!r){ slot.append(h("span",{class:"hint"}, "Sem refeição definida."));
+        slot.append(h("div",{class:"acoes"}, h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Escolher"))); card.append(slot); return; }
       slot.append(h("button",{type:"button",class:"nome","aria-expanded":planoAbertos.has(ch)?"true":"false",onclick:() => { planoAbertos.has(ch) ? planoAbertos.delete(ch) : planoAbertos.add(ch); renderPlano(); }}, r.nome + (k ? " · "+vir(k)+" kcal" : "")));
-      if ((x.c||[]).length) slot.append(h("div",{class:"chips"}, x.c.map((cp, ci) => h("button",{type:"button",class:"chip-comp",title:"Toque para trocar este complemento",onclick:() => { const o = ((COMP[ref]||{})[cp.g]||[]).filter(z => z.n!==cp.n); if (o.length){ cp.n = o[Math.floor(Math.random()*o.length)].n; salvar(); renderPlano(); } }}, "+ "+cp.n))));
+      if ((x.c||[]).length) slot.append(h("div",{class:"chips"}, x.c.map(cp => h("button",{type:"button",class:"chip-comp",title:"Toque para trocar este complemento",onclick:() => { const o = ((COMP[ref]||{})[cp.g]||[]).filter(z => z.n!==cp.n); if (o.length){ cp.n = o[Math.floor(Math.random()*o.length)].n; salvar(); renderPlano(); } }}, "+ "+cp.n))));
       slot.append(h("div",{class:"acoes"},
         h("button",{type:"button",onclick:() => trocaSlot(di, ref)}, "Trocar"),
         h("button",{type:"button",onclick:() => { x.c = sorteiaComp(ref); salvar(); renderPlano(); }}, "Outros complementos"),
@@ -1306,9 +1342,13 @@ function renderPlano(){
       if (planoAbertos.has(ch)) slot.append(h("div",{class:"detalhe"}, cardVerificada(r, [], "", null, [])));
       card.append(slot);
     });
-    if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias conhecidas: "+vir(Math.round(kc))+" kcal ("+nk+" de "+slotsAtivos().length+" pratos têm esse dado)."));
+    if (nk){
+      const meta = state.perfil.kcal ? " · meta "+vir(state.perfil.kcal)+" kcal" : "";
+      card.append(h("p",{class:"plano-tot"}, nk===ativos.length ? "Total do dia: "+vir(Math.round(kc))+" kcal"+meta : "Calorias conhecidas: "+vir(Math.round(kc))+" kcal ("+nk+" de "+ativos.length+" refeições têm esse dado)"+meta));
+    }
     box.append(card);
   });
+  box.append(h("p",{class:"hint"}, "Valores aproximados. Quando puder, pese os alimentos; use as medidas caseiras só sem balança. Uma refeição por semana pode ser livre."));
 }
 function listaDaSemana(){
   const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
@@ -1317,6 +1357,7 @@ function listaDaSemana(){
     const r = d[ref].k && recPorChave(d[ref].k); if (!r || vistos.has(r.id)) return; vistos.add(r.id);
     essenciais(r).filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i));
   }));
+  state.plano.dias.forEach(d => slotsAtivos().forEach(ref => { const c = d[ref].m && cardapioDe(ref, d[ref].m); if (c) c.it.forEach(i => { const nome = i[2]===undefined ? i[0] : i[2]; if (nome && !combinaItem(nome, dp)) falta.push(nome); }); }));
   state.plano.dias.forEach(d => slotsAtivos().forEach(ref => (d[ref].c||[]).forEach(cp => { const inf = compInfo(ref, cp.g, cp.n); if (inf) inf.i.filter(i => !combinaItem(i, dp)).forEach(i => falta.push(i)); })));
   return falta;
 }
