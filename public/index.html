@@ -1104,7 +1104,7 @@ function pillsReceita(d){
   const nut = (v, rot, icone) => v!=null && v!=="" && v!==0 ? h("span",{class:"pill nut" + (est ? " est" : ""), title:t}, ico(icone), (est?"~":"")+vir(v)+rot) : null;
   return h("div",{class:"pills"},
     nivelPill(d.nivel),
-    d.tempo ? h("span",{class:"pill"}, ico("tempo"), d.tempo+" min") : null,
+    d.tempo ? h("span",{class:"pill",title:"Tempo aproximado"}, ico("tempo"), "~"+d.tempo+" min") : null,
     d.rende ? h("span",{class:"pill"}, ico("rende"), d.rende) : null,
     nut(d.kcal," kcal","kcal"), nut(d.prot," g proteína","prot"), nut(d.carb," g carboidrato","carb"), nut(d.gord," g gordura","gord"));
 }
@@ -1137,7 +1137,7 @@ function cardVerificada(r, falta, motivo, aoDesfavoritar, faltaOpc, extras){
     r.dica ? h("p",{class:"tip"}, r.dica) : null], extras);
   return h("article",{class:"recipe " + ((r.autora || r.minha) ? "livro" : "ver"), "data-origem": r.minha ? "minha" : (r.autora ? "livro" : "dayane")},
     c.head,
-    pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
+    pillsReceita({base:baseDaPorcao(r.porcao), nivel:r.nivel, tempo:r.tempo_min || fichaDe(r).t, rende:r.porcao, kcal:r.kcal, prot:r.prot, carb:r.carb, gord:r.gord}),
     falta.length ? h("p",{class:"falta"}, "Falta: "+falta.join(", "), " ", botaoLista(falta)) : null,
     faltaOpc.length ? h("p",{class:"hint"}, "Opcional (se tiver): "+faltaOpc.join(", ")) : null,
     c.det);
@@ -1180,6 +1180,8 @@ function prefsIA(){
   const topo = [...cont.entries()].filter(([,n]) => n>=2).sort((a,b) => b[1]-a[1]).slice(0,8).map(([i]) => i);
   return (gosta.length ? "Receitas que a pessoa curtiu ou favoritou (use como inspiração de gosto e estilo, sem copiar nem repetir): "+gosta.map(g => g.nome).join("; ")+"." : "")
        + (topo.length ? "\nIngredientes que aparecem com frequência nas receitas de que ela gosta: "+topo.join(", ")+"." : "")
+       + (() => { const pos = [], neg = []; for (const l of Object.values(ROTULOS_TRACO)) for (const [k, nome] of l){ const v = ingr("c:"+k); if (v===1) pos.push(nome); if (v===-1) neg.push(nome); } const ap = [...pesosTracos().entries()].filter(([,v]) => v>=2).map(([t]) => nomeTraco(t));
+          return (pos.length || ap.length ? "\nA pessoa prefere (equipamento, preparo, proteína): "+[...new Set([...pos, ...ap])].join(", ")+"." : "") + (neg.length ? "\nA pessoa evita: "+neg.join(", ")+"." : ""); })()
        + (naoNomes.length ? "\nA pessoa NÃO curtiu estas receitas, não repita nem sugira parecidas: "+naoNomes.join("; ")+"." : "");
 }
 function acoes(r, ia, aoDesfavoritar){
@@ -1228,7 +1230,9 @@ function atualizaContaFav(){
 
 /* Complementos que montam a refeição completa. n = nome, q = porção, i = itens para a lista de compras.
    Padrão inspirado no cardápio da nutricionista: proteína + carboidrato + fibras no almoço e jantar; pão + proteína + fruta + bebida no café; fruta + oleaginosa + laticínio no lanche. */
-const C = (n, q, ...i) => ({n, q, i: i.length ? i : [n.toLowerCase()]});
+/* Calorias estimadas por porção (valores médios de tabelas de composição, arredondados; não substituem o cálculo da nutricionista) */
+const KCAL = {"Café preto sem açúcar":2,"Chá sem açúcar":2,"Café com leite desnatado":45,"Pão integral":125,"Pão de forma light":100,"Tapioca":140,"Crepioca":250,"Ovos mexidos":160,"Queijo branco":105,"Peito de peru":35,"Queijo minas":80,"Banana":90,"Mamão":60,"Maçã":70,"Melão":45,"Morango":48,"Frango grelhado":190,"Patinho cozido":260,"Filé de peixe assado":190,"Almôndega na airfryer":200,"Arroz":120,"Batata-doce cozida":80,"Macarrão integral":125,"Quinoa cozida":110,"Feijão carioca":65,"Lentilha cozida":35,"Grão-de-bico":130,"Salada de verdura crua com vinagrete":40,"Rúcula com azeite":50,"Brócolis cozido":30,"Legumes cozidos":50,"Uva":65,"Pera":85,"Castanha-do-pará":80,"Castanha-de-caju":55,"Amêndoas":90,"Iogurte natural":65,"Iogurte grego sem gordura":60,"Iogurte grego com mel":125,"Leite desnatado com cacau e canela":45,"Tapioca com queijo minas":220,"Pão integral com queijo branco":115};
+const C = (n, q, ...i) => ({n, q, k:KCAL[n]||0, i: i.length ? i : [n.toLowerCase()]});
 const COMP = {
   "Café da manhã": {
     bebida:[C("Café preto sem açúcar","1 xícara","café"),C("Chá sem açúcar","1 xícara","chá"),C("Café com leite desnatado","1 xícara","café","leite desnatado")],
@@ -1274,10 +1278,51 @@ function sorteiaComp(ref, montada, rec){
 const DOCE = /donut|brownie|brigadeiro|sorvete|pudim|cookie|mousse|chocolate|beijinho|doce de/i;
 const LADO = /molho|pat[êe]|guacamole|maionese|geleia|cobertura|calda|tempero|pasta de/i;
 const recPorChave = k => biblioteca().find(r => "L"+r.id===k) || null;
+/* Ficha de cada receita (estimada a partir do texto): equipamento, tempo, método e proteína principal */
+function fichaDe(r){
+  if (r._f) return r._f;
+  const passos = (r.passos||[]).map(semAcento), todo = passos.join(" ")+" "+(r.itens||[]).map(semAcento).join(" ");
+  const eq = new Set((r.equip||[]).filter(e => EQUIP.includes(e)));
+  if (/air ?fr|fritadeira/.test(todo)) eq.add("Airfryer");
+  if (/micro-?ondas/.test(todo)) eq.add("Micro-ondas");
+  if (/\bforno\b|\bassar\b|\basse\b/.test(todo)) eq.add("Forno");
+  if (/liquidificador|\bbata\b/.test(todo)) eq.add("Liquidificador");
+  if (/panela de pressao/.test(todo)) eq.add("Panela de pressão");
+  if (/frigideira|panela|fogao|refog|grelh|ferva|cozinh/.test(todo)) eq.add("Fogão");
+  let min = 0;
+  passos.filter(p => !/geladeira|freezer|descans|gelar|congel|repous/.test(p)).forEach(p => {
+    for (const m of p.matchAll(/(\d+)\s*(?:a\s*\d+\s*)?(minutos?|min\b|hora)/g)) min += m[2]==="hora" ? 60*(+m[1]) : +m[1];
+  });
+  const t = Math.min(180, Math.round((min ? min + 10 : ({Simples:10,"Médio":25,Complexo:45}[r.nivel]||20))/5)*5);
+  const met = eq.has("Airfryer") ? "airfryer" : /\bforno\b|\basse\b|\bassar\b/.test(todo) ? "assado" : /micro-?ondas/.test(todo) ? "micro-ondas" : /cozinh|ferv|cozid|agua/.test(todo) ? "cozido" : /grelh|frigideira|doure/.test(todo) ? "grelhado" : "cru";
+  const it = (r.itens||[]).map(semAcento).join(" ");
+  const prot = /atum|salmao|sardinha|tilapia|peixe/.test(it) ? "peixe" : /frango|peru/.test(it) ? "frango" : /carne|patinho|bife|acem|file mignon|hamburguer/.test(it) ? "carne" : /whey|proteina em po/.test(it) ? "whey" : /\bovo/.test(it) ? "ovo" : /ricota|queijo|cottage|requeijao/.test(it) ? "queijo" : /iogurte|leite/.test(it) ? "laticinio" : /grao-de-bico|lentilha|feijao|tofu|soja|ervilha/.test(it) ? "vegetal" : "";
+  r._f = {eq:[...eq], t, tEst:!min, met, prot};
+  return r._f;
+}
+const ROTULOS_TRACO = {
+  "Como é feito": [["eq:Airfryer","Airfryer"],["eq:Forno","Forno"],["eq:Liquidificador","Liquidificador"],["eq:Micro-ondas","Micro-ondas"],["met:cru","Sem cozinhar"],["met:cozido","Cozido"],["met:grelhado","Grelhado ou frigideira"]],
+  "Proteína principal": [["prot:frango","Frango e peru"],["prot:carne","Carne"],["prot:peixe","Peixe"],["prot:ovo","Ovos"],["prot:queijo","Queijos e ricota"],["prot:whey","Whey"],["prot:vegetal","Leguminosas"]]
+};
+const nomeTraco = t => { for (const l of Object.values(ROTULOS_TRACO)){ const x = l.find(y => y[0]===t); if (x) return x[1]; } return t.split(":")[1] || t; };
+function tracosDe(r){ const f = fichaDe(r); return [...f.eq.map(e => "eq:"+e), "met:"+f.met, ...(f.prot ? ["prot:"+f.prot] : [])]; }
+/* Pesos aprendidos: cada receita curtida/favoritada soma +1 nas suas características; rejeitada tira 1,5 */
+function pesosTracos(){
+  const w = new Map(), add = (k, v) => tracosDe(k).forEach(t => w.set(t, (w.get(t)||0)+v));
+  const mapa = new Map(biblioteca().map(r => ["L"+r.id, r]));
+  new Set([...state.prefs.curtidas, ...state.prefs.favoritos.map(f => f.k)]).forEach(k => { const r = mapa.get(k); if (r) add(r, 1); });
+  Object.keys(state.prefs.rejeitadas).filter(rejeitadaAtiva).forEach(k => { const r = mapa.get(k); if (r) add(r, -1.5); });
+  return w;
+}
+function resumoGostos(){
+  const w = [...pesosTracos().entries()].filter(([,v]) => v>=2).sort((a,b) => b[1]-a[1]).slice(0,4).map(([t]) => nomeTraco(t));
+  return w.length ? "Pelas receitas que você curtiu, o app percebeu que você gosta de: "+w.join(", ")+"." : "Curta ou favorite algumas receitas e o app passa a aprender seus gostos (equipamento, forma de preparo e proteína).";
+}
 /* Gostos por ingrediente: 1 = gosto, -1 = não gosto. Vale para complementos e para receitas que levam o ingrediente. */
 const ingr = n => state.prefs.ingr[n] || 0;
 const listaIngr = () => { const m = new Map(); for (const g of Object.values(COMP)) for (const op of Object.values(g)) for (const c of op) if (!m.has(c.n)) m.set(c.n, c); return [...m.values()]; };
 function recusaPorIngrediente(r){
+  if (tracosDe(r).some(t => ingr('c:'+t)===-1)) return true;
   const ruins = listaIngr().filter(c => ingr(c.n)===-1); if (!ruins.length) return false;
   const rw = new Set(palavras((r.itens||[]).join("; ")));
   return ruins.some(c => c.i.every(i => combinaItem(i, rw)));
@@ -1296,7 +1341,7 @@ function poolSlot(ref){
     const refs = r.ref || [], lista = principal ? PAPEL.principal : PAPEL[ref];
     if (lista && !r.minha){ if (!lista.includes(r.id)) return false; }
     else if (!(principal ? refs.some(x => ["Almoço","Jantar","Marmita (lote)"].includes(x)) : refs.includes(ref))) return false;
-    if (/^Doces/.test(r.fonte||"") || DOCE.test(r.nome) || LADO.test(r.nome)) return false;
+    if (/Doces/.test(r.fonte||"") || DOCE.test(r.nome) || LADO.test(r.nome)) return false;
     if (recusaPorIngrediente(r)) return false;
     return !rejeitadaAtiva("L"+r.id);
   });
@@ -1311,10 +1356,12 @@ function escolhePlano(ref, usados){
   const pool = poolNivel(ref); if (!pool.length) return null;
   const cur = new Set(state.prefs.curtidas), fav = new Set(state.prefs.favoritos.map(f => f.k));
   const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
+  const pesos = pesosTracos();
   let melhor = null, nota = -1e9;
   for (const r of pool){
     const k = "L"+r.id; let n = Math.random()*3 - (usados.get(k)||0)*10;
     if (cur.has(k)) n += 2; if (fav.has(k)) n += 3; n += Math.min(3, gostaDaReceita(r)*1.5);
+    { const tr = tracosDe(r); n += Math.max(-3, Math.min(3, tr.reduce((a, t) => a + ingr('c:'+t)*1.5 + (pesos.get(t)||0)*0.4, 0))); }
     if (state.plano.desp && dp.size){ const e = essenciais(r); if (e.length) n += 4 * e.filter(i => combinaItem(i, dp)).length / e.length; }
     if (n > nota){ nota = n; melhor = r; }
   }
@@ -1353,10 +1400,12 @@ function montaGostos(){
   const box = $("#gostos"); if (!box) return; box.textContent = "";
   const grupos = new Map();
   for (const [ref, gs] of Object.entries(COMP)){ if (ref==="Jantar") continue; for (const [g, op] of Object.entries(gs)) for (const c of op){ const rot = ({bebida:"Bebidas",pao:"Pães e tapioca",proteina:"Proteínas",fruta:"Frutas",base:"Bases",leguminosa:"Leguminosas",salada:"Saladas e legumes",oleaginosa:"Oleaginosas",laticinio:"Iogurtes",carbo:"Ceia"})[g]||g; if (!grupos.has(rot)) grupos.set(rot, new Map()); grupos.get(rot).set(c.n, c); } }
+  box.append(h("p",{class:"hint"}, resumoGostos()));
+  for (const [rot, l] of Object.entries(ROTULOS_TRACO)) grupos.set(rot, new Map(l.map(([k, nome]) => [k, {chave:"c:"+k, nome}])));
   for (const [rot, m] of grupos){
     box.append(h("p",{class:"lbl"}, rot));
-    box.append(h("div",{class:"chips"}, [...m.keys()].map(n => { const v = ingr(n);
-      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, v===1 ? iconeMini(SVG_CURTIR) : v===-1 ? iconeMini(SVG_NAO) : null, n); })));
+    box.append(h("div",{class:"chips"}, [...m.keys()].map(n0 => { const trc = !!(m.get(n0) && m.get(n0).chave), n = trc ? m.get(n0).chave : n0, nomeVis = trc ? m.get(n0).nome : n0, v = ingr(n);
+      return h("button",{type:"button",class:"chip-comp gosto"+(v===1?" sim":v===-1?" nao":""),"aria-pressed":v?"true":"false",onclick:() => { const nv = v===0 ? 1 : v===1 ? -1 : 0; if (nv) state.prefs.ingr[n] = nv; else delete state.prefs.ingr[n]; salvar(); montaGostos(); }}, v===1 ? iconeMini(SVG_CURTIR) : v===-1 ? iconeMini(SVG_NAO) : null, nomeVis); })));
   }
 }
 function montaCfgPlano(){
@@ -1382,7 +1431,8 @@ function renderPlano(){
     let kc = 0, nk = 0;
     ativos.forEach(ref => {
       const x = d[ref], r = x.k ? recPorChave(x.k) : null, temC = (x.c||[]).length > 0;
-      const k = kcalPorcao(r); if (k){ kc += k; nk++; }
+      const kr = kcalPorcao(r), kcomp = (x.c||[]).reduce((a, cp) => a + ((compInfo(ref, cp.g, cp.n)||{}).k||0), 0), kslot = (kr||0) + kcomp, completo = !r || !!kr;
+      kc += kslot; if (!completo) nk++;
       const slot = h("div",{class:"plano-slot"}, h("span",{class:"ref"}, ref));
       const bT = iconeAcao(SVG_TROCAR, r ? "Trocar prato" : "Trocar refeição", () => trocaSlot(di, ref));
       const bF = iconeAcao(SVG_PIN, x.lock ? "Desafixar" : "Fixar nesta semana", () => { x.lock = !x.lock; salvar(); renderPlano(); });
@@ -1399,6 +1449,7 @@ function renderPlano(){
         });
         linha.append(iconeAcao(SVG_TROCAR_TODOS, "Outros itens", () => { x.c = sorteiaComp(ref, !r, r); salvar(); renderPlano(); }));
         slot.append(linha);
+        if (kslot) slot.append(h("p",{class:"plano-tot"}, "≈ "+vir(kslot)+" kcal"+(r && !kr ? " só dos complementos (a receita não informa calorias)" : "")));
         const ab = x.c.find(cp => di+"|"+ref+"|"+cp.g===chipAberto);
         if (ab){
           const troca = () => { const o = ((COMP[ref]||{})[ab.g]||[]).filter(z => z.n!==ab.n && ingr(z.n)!==-1); if (o.length) ab.n = o[Math.floor(Math.random()*o.length)].n; };
@@ -1411,10 +1462,13 @@ function renderPlano(){
       }
       card.append(slot);
     });
-    if (nk) card.append(h("p",{class:"plano-tot"}, "Calorias das receitas informadas: "+vir(Math.round(kc))+" kcal ("+nk+" de "+ativos.length+" refeições têm esse dado). Os complementos ainda não entram na conta."));
+    if (kc){
+      const meta = state.perfil.kcal ? " · meta "+vir(state.perfil.kcal)+" kcal" : "";
+      card.append(h("p",{class:"plano-tot"}, "Estimativa do dia: ≈ "+vir(Math.round(kc))+" kcal"+(nk ? " (faltam as calorias de "+nk+(nk===1?" receita":" receitas")+")" : "")+meta));
+    }
     box.append(card);
   });
-  box.append(h("p",{class:"hint"}, "Porções aproximadas. Quando puder, pese os alimentos."));
+  box.append(h("p",{class:"hint"}, "Calorias e porções são estimativas (valores médios, não vêm de tabela oficial); não substituem o cálculo da nutricionista. Quando puder, pese os alimentos."));
 }
 function listaDaSemana(){
   const dp = new Set(palavras(state.despensa.map(i => i.nome).join("; ")));
